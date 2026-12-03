@@ -1,0 +1,109 @@
+# Research passes
+
+Six read-only passes over the repository. Each feeds named sections of the profile and returns an evidence list:
+one line per fact, with the file:line that shows it, or the command and what it printed. A fact with no evidence is
+left out. When a pass runs as a subagent, give it this opening, its section of this file, the repository's root, and the
+`setup:` comments of the profile sections it feeds, so it knows the shape of what it gathers for. The passes run at
+once and none waits for another.
+
+Start every pass with what the repository says about itself: `README.md`, `AGENTS.md`, `CLAUDE.md`,
+`CONTRIBUTING.md`, and the index of `docs/`. Then check each claim against the code.
+
+## 1. Map
+
+Feeds `REPO.md`: "Units", "References", the "Generated" list of "Checks", and the per-language rows of
+"Checklists".
+
+- The languages, by tracked lines, and the workspace each lives in: the manifest that lists the crates, packages,
+  modules or apps (`Cargo.toml`, `package.json` workspaces, `go.work`, `pyproject.toml`, a build file). The unit is
+  what that manifest lists.
+- Where tests live for each unit: beside the code, in a mirror tree, or in one folder.
+- What each top-level folder is for, in one line each.
+- Generated and vendored paths: `.gitattributes` (`linguist-generated`, `linguist-vendored`), lockfiles, files with
+  a "generated" or "do not edit" header (`git grep -il 'do not edit'`), snapshot folders, and output a build
+  commits.
+- The docs a reviewer reads: a map or architecture page, decision records (`adr`, `decisions`, `rfcs`), conventions
+  and lessons pages per language, a design skill among the repository's skills.
+
+## 2. Entry points and boundaries
+
+Feeds `REPO.md`: "Entry points", "Boundaries".
+
+- Every way production reaches the code, each with the file and function where its chain starts: binaries and their
+  `main`; the CLI's command table; HTTP routes and RPC handlers, with the router that registers them; queue
+  consumers, schedulers and background loops; the exported surface of a published library; install, update and
+  migration scripts; pages of a front end; CI workflows and git hooks.
+- For each, follow one call two or three steps in, so the profile names the dispatch function and not only `main`.
+- Every seam where two sides must agree and no compiler joins them: two languages over FFI, a process boundary or a
+  wire format; a client and a server; a schema with its migrations and the code that reads old rows; a file format
+  with a writer and readers of other versions; a public API with outside callers. For each, the two paths and the
+  type, schema file or test that states the contract. A seam with no stated contract is itself a fact to report.
+- What is not production: dev tools, examples, benchmarks, fixtures.
+
+## 3. Guardrails
+
+Feeds `REPO.md`: "Checks", "Repo rules", "Merge policy" (the facts; the owner states the intent).
+
+- Every check that runs on a pull request, with what it decides: each job of each CI workflow, pre-commit and
+  pre-push hooks, the task runner's `check`, `lint` and `test` targets. Read the workflow files; do not trust a
+  README's list.
+- The linters' own configuration: which rules are denied, and which are switched off.
+- Allow lists, ignore files and baselines (`*allow*`, `*ignore*`, `*baseline*`, lint suppressions with a count),
+  and pins, locks and snapshots that move only with the change they stand for. Each with its path.
+- Rules a person enforces because no machine does: every "always", "never" and "must" in `AGENTS.md`, `CLAUDE.md`
+  and `CONTRIBUTING.md` that no check above covers.
+- What merging needs today: `gh api repos/<repo>/rulesets` and `gh api repos/<repo>/branches/<default>/protection`
+  (either may answer 404), the CODEOWNERS file, required status checks, and who has merged the last 20 pull
+  requests (`gh pr list --repo <repo> --state merged --limit 20 --json number,author,mergedBy,reviews`).
+
+## 4. History
+
+Feeds `REPO.md`: "Checklists" (the Verify clauses), "Deep checklists", "Critical here", "Useful findings".
+
+This pass finds what has gone wrong here before, which is what a review of this repository should look for first.
+
+- Where change concentrates: `git log --since='12 months ago' --name-only --format= | sort | uniq -c | sort -rn |
+  head -50`. The areas at the top need rows. Leave out a path that no longer exists.
+- What was fixed: `git log --since='12 months ago' --format='%h %s' | grep -iE '^[0-9a-f]+ (fix|revert)|regress'`.
+  Read the 20 to 30 that touch the hot areas, with their diffs. Group them into bug classes, each with its
+  commits and the invariant it broke.
+- What people say in review: the review comments of the last 30 to 50 merged pull requests
+  (`gh api 'repos/<repo>/pulls/comments?sort=created&direction=desc&per_page=100'`, a page at a time, and stop at
+  50 pull requests). Leave out bots and style remarks. Set apart what an agent wrote under a person's login (a
+  "Posted by" line, a card format): a person's own words weigh more. Group the rest: what do maintainers ask for again and again, and what do they refuse? Each group is
+  a "Verify" clause, a repo rule or a tenet, with two or three comment links as its evidence.
+- Incidents and postmortems, when the docs or the issues hold any (`gh issue list --repo <repo> --state all --label
+  bug --limit 50`, or the label or title prefix this repository gives a bug): the worst days of this product are its "Critical here".
+- A young repository has little of this. Say so, and lean on passes 2 and 5.
+
+## 5. Product
+
+Feeds `PRODUCT.md`, and "Useful findings" in `REPO.md`.
+
+- What the product is and who uses it, from the README and the docs' first pages, in three sentences. Check each
+  against what the code does today: a README often describes last year's product, or next year's.
+- The tenets, as candidates: the claims the README makes to users; the choices decision records defend; the rules
+  design docs repeat; the pushback in past reviews, from your own sample of 20 merged pull requests' review comments. For each, the source and one place in the code that
+  holds it. A claim with no code behind it is an aspiration: report it as one.
+- The variants the product must hold across: platforms, clients, providers, database engines, tenants, versions of
+  its own stored data. Which do tests cover, and which does only a person's run cover?
+- Where a user or an agent learns a capability: help text, a manual, a changelog, examples, shipped skills.
+- What the product admits it does not do: a limits page, a roadmap, known-issue lists.
+
+## 6. Security and one-way doors
+
+Feeds `SECURITY.md` and `RISK-CHECKS.md`.
+
+- Secrets: each one's name and where it is read (`git grep -nE 'secrets\.|_TOKEN|_KEY|_SECRET|password'`, the
+  workflows' `env` and `permissions` blocks, config loaders). Which workflows run on `pull_request_target` or run a
+  pull request's code beside a secret?
+- Authority: where the product decides who may do what (authentication, roles, grants, tenancy checks), and the
+  files that hold those rules.
+- Execution: where the code runs a shell or a subprocess, builds a query or a path from outside input, or parses
+  untrusted bytes.
+- The release path: what builds a release, from which ref, who can move that ref, where signing happens, how an
+  install or update script verifies what it downloads, and how dependencies are pinned.
+- One-way doors: what the product writes that outlives a revert. Stored data and its migrations; files it writes on
+  users' machines; messages, charges or packages it sends out; a published API with outside callers; defaults that
+  widen access. For each, the paths, and what a released version does with the new form.
+- Risks the owner has accepted in writing, with the record that says so.
