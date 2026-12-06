@@ -2,6 +2,8 @@
 
 # your-pr-review
 
+[![skills.sh](https://skills.sh/b/roberts-pumpurs/your-pr-review)](https://skills.sh/roberts-pumpurs/your-pr-review)
+
 A pull request review skill for coding agents, and the skill that tailors it to your repository.
 
 A generic review finds generic bugs. The review a maintainer gives is better because the maintainer knows where the
@@ -11,7 +13,13 @@ knowledge down as a profile. The skill it installs, `<project>-code-review`, the
 
 ## Use
 
-1. Install `skills/setup-pr-review` where your agent finds skills, for one user or one repository:
+1. Install `setup-pr-review` where your agent finds skills:
+
+   ```sh
+   npx skills add roberts-pumpurs/your-pr-review
+   ```
+
+   Or copy it by hand, for one user or one repository:
 
    ```sh
    git clone https://github.com/roberts-pumpurs/your-pr-review
