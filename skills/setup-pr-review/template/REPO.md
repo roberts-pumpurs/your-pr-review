@@ -9,14 +9,18 @@ history and the owner's answers. Edit it by hand when the repository changes, or
 
 ## Checks
 
-<!-- setup: Two lists.
+<!-- setup: Three lists.
 1. What a machine already decides on every PR, each with the command or workflow that decides it: formatting, lint,
    type checks, tests, size limits, dependency audits, generated-docs checks. A finder drops any finding one of these
    would raise.
 2. "Generated:" the paths a build or a tool writes, as globs: lockfiles, generated code and docs, snapshots, vendored
    trees. Their lines are left out of the diff's count. A generated file whose diff a reviewer must still read (a
    lock of hashes, a pinned contract) stays out of this list and goes under "Repo rules".
-Name only checks that run today (a CI workflow, a required hook). -->
+3. "Run by the review:" the checks of this repository that no machine runs on a pull request: they run only after
+   a merge, at release, or by hand. One line each: the command, the folder to run it from, what it decides and how
+   long it takes. Leave out a command that needs a secret, a live service or a shared database. "None." when every
+   check runs on the pull request.
+In list 1, name only checks that run on a pull request today (a CI workflow, a required hook). -->
 
 ## Units
 

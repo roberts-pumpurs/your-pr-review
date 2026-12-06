@@ -44,6 +44,8 @@ Feeds `REPO.md`: "Entry points", "Boundaries".
 
 Feeds `REPO.md`: "Checks", "Repo rules", "Merge policy" (the facts; the owner states the intent).
 
+- For each check, when it runs: on a pull request, only after a merge, at release, or by hand. Read each workflow's
+  `on:` block. A check that never runs on a pull request goes to "Run by the review", with its command.
 - Every check that runs on a pull request, with what it decides: each job of each CI workflow, pre-commit and
   pre-push hooks, the task runner's `check`, `lint` and `test` targets. Read the workflow files; do not trust a
   README's list.
@@ -67,7 +69,10 @@ This pass finds what has gone wrong here before, which is what a review of this 
 - What was fixed: `git log --since='12 months ago' --format='%h %s' | grep -iE '^[0-9a-f]+ (fix|revert)|regress'`.
   Read the 20 to 30 that touch the hot areas, with their diffs. Group them into bug classes, each with its
   commits and the invariant it broke.
-- What people say in review: the review comments of the last 30 to 50 merged pull requests
+- What people say in review. First count the reviews on the last 50 merged pull requests
+  (`gh pr list --repo <repo> --state merged --limit 50 --json reviews --jq '[.[] | .reviews | length] | add'`). At
+  zero, nobody reviews here: skip the rest of this item and give its time to the fix commits. Otherwise read the
+  review comments of the last 30 to 50 merged pull requests
   (`gh api 'repos/<repo>/pulls/comments?sort=created&direction=desc&per_page=100'`, a page at a time, and stop at
   50 pull requests). Leave out bots and style remarks. Set apart what an agent wrote under a person's login (a
   "Posted by" line, a card format): a person's own words weigh more. Group the rest: what do maintainers ask for again and again, and what do they refuse? Each group is

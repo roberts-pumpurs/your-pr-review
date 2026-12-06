@@ -15,7 +15,11 @@ subagent.
 entry points and its merge policy. Read it now. The phases below cite its sections by name. `PRODUCT.md`,
 `SECURITY.md` and `RISK-CHECKS.md` beside it are the profile's other three files.
 
-The machines already hold what the profile's "Checks" section lists. A finding that repeats one of those adds nothing.
+This skill asks the developer questions and starts subagents. Read `HARNESS.md` in this skill folder once per session
+before Phase 0: it names the tool for each in your harness. Every "ask" below goes through that tool.
+
+The machines already hold what the profile's "Checks" section lists as decided on every pull request. A finding that
+repeats one of those adds nothing.
 This review looks for what no check reads: wrong behavior, a wrong place, a silent path, a record or contract that
 drifts.
 
@@ -74,7 +78,7 @@ Resolve two names once. Every later command uses them:
 2. Fetch and pin a folder to the reviewed SHA: `git fetch origin pull/<n>/head`, then
    `git worktree add --detach ../<repo name>-pr-<n> <reviewed SHA>`. If that folder exists, run
    `git -C ../<repo name>-pr-<n> checkout --detach <reviewed SHA>` instead. Run every later command from it. The
-   review reads code; it needs no build.
+   review reads code; it needs no build, except for "Unrun checks" below.
 3. Stacked-PR trap: when `baseRefName` is not `<default>`, run `git fetch origin <baseRefName>` and use
    `base = $(git merge-base origin/<baseRefName> HEAD)`. Otherwise `base = $(git merge-base origin/<default> HEAD)`. A
    stacked PR diffed against the default branch attributes the whole stack to one PR.
@@ -91,6 +95,12 @@ uncommitted changes), `git diff --numstat <base>`, and `git log --oneline <base>
 
 **Paths mode.** Read the named files. There is no diff, so the history and product finders, origin labels and the
 walkthrough do not apply.
+
+**Unrun checks.** PR and diff modes, when the profile's "Checks" section lists commands under "Run by the review":
+no machine ran them on this change. On your own change, run each one from the review folder now, in the background
+while the finders work. Each failure joins the frozen list in Phase 4 as a confirmed High finding of class "a
+failing check", reported by `checks`, with the command and the lines it printed. On a colleague's pull request, run
+none of them: their code does not run on this machine unasked. Name them in the verdict as not run.
 
 When the diff exceeds about 2000 lines, save it to a file in the scratch or temp folder and give agents the path, not
 the text.
@@ -352,6 +362,6 @@ a colleague's PR it drafts the review comments.
 
 ## Working rules
 
-- Phases 0 to 5 are read-only. Phase 6 changes code only on your own change, as `POST.md` says.
+- Phases 0 to 5 change no file. They run only the commands "Unrun checks" allows. Phase 6 changes code only on your own change, as `POST.md` says.
 - Cite file:line for every claim.
 - Subagents read and judge the code. The main thread dispatches, merges, ranks by rule, and builds the report.

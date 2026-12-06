@@ -1,6 +1,7 @@
 # The review gate
 
-Optional, and off unless the owner says yes in step 3 of `SKILL.md`. Without it a self-review is a record. With it, a
+Optional, and off unless the owner says yes in step 3 of `SKILL.md`. It needs two people with write access: one
+authors, the other is the maintainer. Without it a self-review is a record. With it, a
 status check named `Review gate` reads the self-review's two first lines and decides what a pull request waits for:
 
 - **success** when a maintainer approved, or when the author's latest self-review holds `pr-review-risk: low` and no

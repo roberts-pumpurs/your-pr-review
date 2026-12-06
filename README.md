@@ -18,7 +18,7 @@ knowledge down as a profile. The skill it installs, `<project>-code-review`, the
    cp -R your-pr-review/skills/setup-pr-review ~/.claude/skills/
    ```
 
-2. In your repository, run `/setup-pr-review`. It researches, asks you five questions and writes a
+2. In your repository, run `/setup-pr-review`. It researches, asks you what no file says and writes a
    `<project>-code-review` skill into the repository's skills folder.
 3. Run `/<project>-code-review 123` for a pull request, or give it paths for code as it is, or let your agent run it after
    it opens a pull request.
@@ -49,6 +49,7 @@ skills/setup-pr-review/
   template/          the installed skill, <project>-code-review
     SKILL.md         engine: the pipeline, the same in every repository
     POST.md          engine: fixes, threads, self-review, reviewer drafts
+    HARNESS.md       engine: which tool asks, starts a subagent or runs in the background, per harness
     REPO.md          profile: checks, units, boundaries, checklists, entry points, merge policy
     PRODUCT.md       profile: tenets and the product questions
     SECURITY.md      profile: sensitive paths and what to trace
@@ -72,3 +73,7 @@ gate is one workflow and one shell script with its test. It posts a `Review gate
 success when a maintainer approved, or when the author's self-review says low risk and no changed path is in
 CODEOWNERS; pending while a risky change waits for a maintainer. It runs from the default branch, so a pull request
 cannot loosen it. It binds only after an admin makes the status a required check.
+
+## License
+
+MIT. See `LICENSE`.

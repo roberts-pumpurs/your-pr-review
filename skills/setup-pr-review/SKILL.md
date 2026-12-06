@@ -13,7 +13,7 @@ repository's name in lower case, with each run of characters outside `a-z0-9` as
 
 `template/` in this skill folder holds the skill in two parts:
 
-- The **engine**, `SKILL.md` and `POST.md`: the review pipeline. It is the same in every repository. Copy it and
+- The **engine**, `SKILL.md`, `POST.md` and `HARNESS.md`: the review pipeline. It is the same in every repository. Copy it and
   leave it as it is.
 - The **profile**, `REPO.md`, `PRODUCT.md`, `SECURITY.md` and `RISK-CHECKS.md`: what a reviewer who knows this
   repository knows. Each file is a form whose `<!-- setup: -->` comments say what belongs in each section. You fill
@@ -22,6 +22,9 @@ repository's name in lower case, with each run of characters outside `a-z0-9` as
 A profile is worth what its evidence is worth. Every path, type, command and rule you write into it exists in this
 repository, and you have seen it. A line that would be true of any repository tells a finder nothing: cut it, or
 name what makes it this repository's.
+
+This skill asks the owner questions and starts subagents. Read `template/HARNESS.md` in this skill folder once per
+session before step 1: it names the tool for each in your harness, and the rules for a question.
 
 ## 1. Survey
 
@@ -53,24 +56,33 @@ from a doc was checked against the code it describes. Docs go stale; the code an
 
 ## 3. Ask the owner
 
-Some of the profile is the owner's to state, and no file holds it. Show what the research drafted, then ask in one
-message:
+Some of the profile is the owner's to state, and no file holds it. Show what the research drafted in the
+conversation, then ask every item below through the ask tool, as `HARNESS.md` says. A question printed as prose does
+not count as asked. This step collects what the owner knows, so each question offers the research's own candidates
+to pick from and says what to add in free text.
 
+- **What reviews miss.** Which of these past breakages should a review have caught, and which changes would the
+  owner never let an agent merge alone? Offer the worst bug classes and one-way doors the research found as the
+  candidates. The owner may pick several, or all. The answers become checklist clauses, "Critical here" lines and
+  one-way doors.
 - **Tenets.** The drafted list for `PRODUCT.md`, each with its source. Which are wrong, and which are missing?
 - **Out of scope.** What should a review never judge: strategy, a platform choice, release timing?
 - **Merge policy.** What should a self-review let merge, what always waits for a maintainer, and whom to request?
   State what the branch rules and CODEOWNERS enforce today, so the owner answers against facts.
 - **Conflicts.** Each place where the research found two sources that disagree. Which is right?
-- **The review gate.** Should CI decide merges from the self-review? It is off unless the owner says yes. In one
-  sentence: a status check lets a low-risk change merge on the author's self-review and holds a risky one for a
-  maintainer. When the survey found a rule already in force, ask instead which side moves: that rule's words, or
+- **The review gate.** Offer it only when two or more people have write access
+  (`gh api repos/<repo>/collaborators --jq '[.[] | select(.permissions.push)] | length'`): the gate's maintainer is a
+  person with write access who is not the author, and with one person a risky change would wait for nobody. Then
+  say so in one line and do not ask. Otherwise ask: should CI decide merges from the self-review? It is off unless
+  the owner says yes. In one sentence: a status check lets a low-risk change merge on the author's self-review and
+  holds a risky one for a maintainer. When the survey found a rule already in force, ask instead which side moves: that rule's words, or
   nothing, with the self-review then worth a record.
 
 Write an unanswered item from the evidence alone and mark it in the handover.
 
 ## 4. Write
 
-1. Copy `template/SKILL.md` and `template/POST.md` into the skill folder, unchanged but for the
+1. Copy `template/SKILL.md`, `template/POST.md` and `template/HARNESS.md` into the skill folder, unchanged but for the
    frontmatter of `SKILL.md`: put the skill's name in `name:` and the project's name for `PROJECT` in `description:`.
 2. Fill the four profile files from the evidence and the owner's answers, section by section, as each `setup:`
    comment says. Then delete every `setup:` comment.
@@ -129,8 +141,8 @@ an agent to the skill after it opens a pull request; and a commit of the skill f
 
 The skill folder already holds a profile. The engine moves forward and the profile keeps what people put into it.
 
-1. Copy `template/SKILL.md` and `template/POST.md` over the installed ones, keeping the installed `name:` and
-   `description:` lines. Show `git diff --stat` for the two files.
+1. Copy `template/SKILL.md`, `template/POST.md` and `template/HARNESS.md` over the installed ones, keeping the installed `name:` and
+   `description:` lines. Show `git diff --stat` for the three files.
 2. Run the research as on a first install, with the installed profile as one more input.
 3. For each profile section, compare the evidence with the installed text. Propose an edit only for what the
    evidence shows: a path that no longer matches a file, an area with no row, a new entry point, a rule the history
