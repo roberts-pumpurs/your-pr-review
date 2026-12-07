@@ -26,9 +26,11 @@ past; a question in the tool reaches the developer as a prompt.
   second call.
 - The developer may see only the dialog. Each question stands on its own: it carries what it asks about, in its
   text or in its options. Show a long draft in the conversation first, then refer to its items by number and name.
-- Options are the real candidates, taken from the evidence. Offer no option that accepts everything at once, and
-  mark none as recommended unless the skill says which is the default. The tool adds a free-text choice by itself:
-  say in the question what to type there.
+- Options are the real candidates, taken from the evidence. For discovery questions (such as which past breakages
+  matter), offer no option that accepts everything at once, and mark none as recommended unless the skill says which is
+  the default. For confirmation questions over a complete draft (such as verifying drafted tenets or reviewer comments),
+  include a "Keep draft as written" or "None are wrong" choice so the developer does not have to submit an empty
+  selection. The tool adds a free-text choice by itself: say in the question what to type there.
 - A question with more candidates than the tool allows options becomes several questions.
 - **Fallback.** No ask tool in the session (Claude Code in `-p` mode, a harness without one): put all questions in
   one final message, numbered, and end the turn. Go on only with the answers.
@@ -36,11 +38,12 @@ past; a question in the tool reaches the developer as a prompt.
 ## Subagent
 
 - Start the subagents of one step in one message, so they run at once.
-- "Read-only" is an instruction in the subagent's prompt: it changes no file and posts nothing. Use a read-only
-  agent type where the harness has one that still reads whole files (Claude Code's `Explore` reads excerpts: use
-  `general-purpose` for a finder, a falsifier or a research pass).
-- "A smaller model" and "a different model" are the tool's `model` argument, where it has one. Without one, the
-  subagent runs on your model: go on.
+- "Read-only" is an instruction in the subagent's prompt: it changes no tracked file, runs no mutating command, posts
+  nothing, and sends no diff text in web requests. Use a read-only agent type where the harness has one that still reads
+  whole files (Claude Code's `Explore` reads excerpts: use `general-purpose` for a finder, a falsifier or a research
+  pass, and confirm `git status` stays clean after read-only phases when reviewing untrusted PRs).
+- "A different model" or "a peer-tier model from another vendor" uses the tool's `model` argument, where it has one.
+  Without one, the subagent runs on your model: go on.
 - A subagent knows only its prompt. Give it every file, path and rule its step names, verbatim where the step says
   verbatim.
 - **Fallback.** No subagent tool: do each subagent's work yourself, one after another, and keep each result

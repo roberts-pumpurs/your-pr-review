@@ -72,11 +72,13 @@ This pass finds what has gone wrong here before, which is what a review of this 
 - What people say in review. First count the reviews on the last 50 merged pull requests
   (`gh pr list --repo <repo> --state merged --limit 50 --json reviews --jq '[.[] | .reviews | length] | add'`). At
   zero, nobody reviews here: skip the rest of this item and give its time to the fix commits. Otherwise read the
-  review comments of the last 30 to 50 merged pull requests
-  (`gh api 'repos/<repo>/pulls/comments?sort=created&direction=desc&per_page=100'`, a page at a time, and stop at
-  50 pull requests). Leave out bots and style remarks. Set apart what an agent wrote under a person's login (a
-  "Posted by" line, a card format): a person's own words weigh more. Group the rest: what do maintainers ask for again and again, and what do they refuse? Each group is
-  a "Verify" clause, a repo rule or a tenet, with two or three comment links as its evidence.
+  review comments of the last 30 to 50 merged pull requests: both inline comments
+  (`gh api 'repos/<repo>/pulls/comments?sort=created&direction=desc&per_page=100'`, a page at a time, stopping at 50
+  pull requests) and top-level review bodies (`gh pr list --repo <repo> --state merged --limit 30 --json number,reviews,comments`),
+  where maintainers often write architectural and product pushback. Leave out bots and style remarks. Set apart what an
+  agent wrote under a person's login (a "Posted by" line, a card format): a person's own words weigh more. Group the
+  rest: what do maintainers ask for again and again, and what do they refuse? Each group is a "Verify" clause, a repo
+  rule or a tenet, with two or three comment links as its evidence.
 - Incidents and postmortems, when the docs or the issues hold any (`gh issue list --repo <repo> --state all --label
   bug --limit 50`, or the label or title prefix this repository gives a bug): the worst days of this product are its "Critical here".
 - A young repository has little of this. Say so, and lean on passes 2 and 5.
@@ -88,8 +90,11 @@ Feeds `PRODUCT.md`, and "Useful findings" in `REPO.md`.
 - What the product is and who uses it, from the README and the docs' first pages, in three sentences. Check each
   against what the code does today: a README often describes last year's product, or next year's.
 - The tenets, as candidates: the claims the README makes to users; the choices decision records defend; the rules
-  design docs repeat; the pushback in past reviews, from your own sample of 20 merged pull requests' review comments. For each, the source and one place in the code that
-  holds it. A claim with no code behind it is an aspiration: report it as one.
+  design docs repeat; and, only when Pass 4's review count on the last 50 merged pull requests is non-zero (check with
+  `gh pr list --repo <repo> --state merged --limit 50 --json reviews --jq '[.[] | .reviews | length] | add'` if running
+  in parallel, or reuse Pass 4's review pushback when running inline), top-level review bodies and comments from a
+  sample of 20 merged pull requests. For each candidate, name the source and one place in the code that holds it. A
+  claim with no code behind it is an aspiration: report it as one.
 - The variants the product must hold across: platforms, clients, providers, database engines, tenants, versions of
   its own stored data. Which do tests cover, and which does only a person's run cover?
 - Where a user or an agent learns a capability: help text, a manual, a changelog, examples, shipped skills.

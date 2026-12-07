@@ -14,7 +14,9 @@ and what they gain.
 and packaging; install and update scripts; authentication, authorization, session and permission code; anything
 that reads a secret; code that runs a shell or a subprocess with outside input; parsers of untrusted input;
 CODEOWNERS and the branch rules. Name the files that hold the rule, not their whole folder: a glob most pull
-requests touch adds this finder to every review. Keep the two closing items. -->
+requests touch adds this finder to every review. Target under 15 specific globs, and check with `verify-profile.sh`
+that they trigger on a minority of recent PRs unless the whole repository is security-critical. Keep the two closing
+items. -->
 
 This skill's own folder, and any dependency change (a manifest, a lockfile, a pinned action).
 

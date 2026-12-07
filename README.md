@@ -33,7 +33,7 @@ knowledge down as a profile. The skill it installs, `<project>-code-review`, the
 4. Run `/setup-pr-review` again when the repository has moved. It updates the engine and proposes profile edits as a
    diff.
 
-Both skills need `git` and an authenticated `gh`.
+Both skills need `git`. Pull request mode and the review gate also need an authenticated `gh`.
 
 ## What the review does
 
@@ -54,8 +54,9 @@ skills/setup-pr-review/
   RESEARCH.md        the six research passes
   GATE.md            the optional review gate, and how to install it
   gate/              the gate's workflow, script and test
+  scripts/           verify-profile.sh: checks markers, paths, headings and budgets
   template/          the installed skill, <project>-code-review
-    SKILL.md         engine: the pipeline, the same in every repository
+    SKILL.md.tmpl    engine: the pipeline, installed as SKILL.md
     POST.md          engine: fixes, threads, self-review, reviewer drafts
     HARNESS.md       engine: which tool asks, starts a subagent or runs in the background, per harness
     REPO.md          profile: checks, units, boundaries, checklists, entry points, merge policy
@@ -68,8 +69,8 @@ The engine holds no repository's names. It resolves the repository and its defau
 cites the profile's sections by heading. So an engine update is a file copy, and a profile is plain markdown you can
 edit by hand.
 
-The template sits inside the setup skill for one reason. Installed on its own, it is a review with an empty profile,
-and a personal skill can shadow the tailored one in the repository.
+The template sits inside the setup skill as `SKILL.md.tmpl` for two reasons. Installed on its own, it is a review with
+an empty profile, and the `.tmpl` suffix keeps recursive skill loaders from registering the unconfigured template.
 
 ## The self-review and your merge rules
 
@@ -79,8 +80,9 @@ The self-review is a COMMENTED review whose first lines are `pr-review: approve`
 `setup-pr-review` asks whether you want the **review gate**, and installs nothing for it unless you say yes. The
 gate is one workflow and one shell script with its test. It posts a `Review gate` status on each pull request:
 success when a maintainer approved, or when the author's self-review says low risk and no changed path is in
-CODEOWNERS; pending while a risky change waits for a maintainer. It runs from the default branch, so a pull request
-cannot loosen it. It binds only after an admin makes the status a required check.
+CODEOWNERS; pending while a risky change waits for a maintainer. It triggers on `pull_request_target` and
+`pull_request_review` and checks out only the default branch, so a pull request cannot loosen the workflow, script or
+CODEOWNERS list that judges it. It binds only after an admin makes the status a required check.
 
 ## License
 

@@ -124,6 +124,12 @@ start; review author COMMENTED aaaa "$low"; check "low-risk self-review of head"
 start; review author COMMENTED bbbb "$low"; check "self-review of an earlier commit" "success Low risk: self-review of bbbb"
 start; review author COMMENTED aaaa 'pr-review: approve'; check "self-review with no risk line" "pending Needs a maintainer: the self-review"
 start; review author COMMENTED aaaa "$door"; check "self-review names a one-way door" "pending Needs a maintainer: the self-review"
+start; review author COMMENTED aaaa "$(printf 'pr-review: approve\npr-review-risk: one-way-door\n\nNotes:\npr-review-risk: low')"
+check "one-way-door quoting low later in body stays risky" "pending Needs a maintainer: the self-review"
+start; review author COMMENTED aaaa "$(printf 'pr-review: approve\n\npr-review-risk: low')"
+check "blank line before risk line stays risky" "pending Needs a maintainer: the self-review"
+start; review author COMMENTED aaaa "$(printf 'pr-review: approve\r\npr-review-risk: low\r\n')"
+check "CRLF self-review markers pass" "success Low risk"
 start; review author COMMENTED aaaa "$low"; review author COMMENTED aaaa "$door"
 check "a later self-review names a one-way door" "pending Needs a maintainer: the self-review"
 start; review author COMMENTED aaaa "Notes. $low"; check "the marker is not the first line" "pending No review"
@@ -144,15 +150,18 @@ review author COMMENTED aaaa "$low"; check "a file moved out of an owned folder"
 start; paths unowned/x.rs owned.rs; review author COMMENTED aaaa "$low"; check "a name that only starts alike" "success Low risk"
 start; printf '* @org/maintainers\n' > "$api/owners"; review author COMMENTED aaaa "$low"
 check "every path owned" "pending Needs a maintainer: docs/a.md"
-start; printf '/src/In*.u @m\n/VERSION @m # the release\n' > "$api/owners"; review author COMMENTED aaaa "$low"
-paths src/Install.u; check "a star in a file name" "pending Needs a maintainer: src/Install.u"
-paths src/In/deep.u src/Other.u src/Install.rs VERSIONS; check "what the star does not reach" "success Low risk"
+start; printf '/src/In*.rs @m\n/VERSION @m # the release\n' > "$api/owners"; review author COMMENTED aaaa "$low"
+paths src/Install.rs; check "a star in a file name" "pending Needs a maintainer: src/Install.rs"
+paths src/In/deep.rs src/Other.rs src/Install.ts VERSIONS; check "what the star does not reach" "success Low risk"
 paths VERSION; check "an owned file" "pending Needs a maintainer: VERSION"
-for line in 'docs/ @m' '/src/**/x @m' '/src/*/x.u @m' '/a*b*c @m' '/unowned/'; do
+for line in 'docs/ @m' '/src/**/x @m' '/src/*/x.rs @m' '/a*b*c @m' '/unowned/'; do
   start; printf '%s\n' "$line" > "$api/owners"; review author COMMENTED aaaa "$low"
   check "a form the gate does not read: $line" "pending Needs a maintainer: docs/a.md"
 done
-start; rm "$api/owners"; review author COMMENTED aaaa "$low"; check "no CODEOWNERS file" "success Low risk"
+start; rm "$api/owners"; review author COMMENTED aaaa "$low"
+check "missing CODEOWNERS fails closed" "pending Needs a maintainer:"
+start; rm "$api/owners"; review maintainer APPROVED aaaa
+check "maintainer can still approve when CODEOWNERS is missing" "success Approved"
 
 # A push after a review keeps it, and the paths are read at the head.
 start; paths docs/a.md owned/x.rs; review author COMMENTED bbbb "$low"
@@ -160,14 +169,52 @@ check "a push that adds an owned path after a self-review" "pending Needs a main
 start; review author COMMENTED bbbb "$low"; review author COMMENTED cccc "$door"
 check "the latest self-review decides, whichever commit" "pending Needs a maintainer: the self-review of cccc"
 
-# The real CODEOWNERS holds only forms the gate reads, and every path it names exists.
-root=$(CDPATH='' cd -- "$here/../.." && pwd)
-start; cp "$root/.github/CODEOWNERS" "$api/owners"; review author COMMENTED aaaa "$low"
-check "the repository's CODEOWNERS is readable" "success Low risk"
-sed -e 's/#.*//' "$root/.github/CODEOWNERS" | while read -r pattern _; do
-  [ -n "$pattern" ] || continue
-  # shellcheck disable=SC2086  # the pattern is a glob on purpose
-  ls -d "$root"$pattern > /dev/null 2>&1 || printf 'FAIL: CODEOWNERS names %s, which does not exist\n' "$pattern"
-done > "$api/missing"
-[ ! -s "$api/missing" ] || { cat "$api/missing"; failed=1; }
+# When installed under .github/scripts/, verify the repository's real CODEOWNERS holds only supported forms
+# and every named path exists.
+if [ "$(basename -- "$here")" = scripts ] && [ "$(basename -- "$(dirname -- "$here")")" = .github ]; then
+  root=$(CDPATH='' cd -- "$here/../.." && pwd)
+  codeowners="$root/.github/CODEOWNERS"
+  if [ ! -r "$codeowners" ]; then
+    printf 'FAIL: %s is missing or unreadable\n' "$codeowners"
+    failed=1
+  else
+    has_wildcard=0
+    awk '
+      {
+        sub(/\r$/, "")
+        sub(/#.*/, "")
+        fields = split($0, part, " ")
+        if (fields == 0) next
+        pattern = part[1]
+        if (pattern == "*" && fields >= 2) { print "WILDCARD"; next }
+        stars = gsub(/\*/, "*", pattern)
+        slash = pattern; sub(/[^\/]*$/, "", slash)
+        if (fields < 2 || pattern !~ /^\// || pattern ~ /[?!\\[]/ || stars > 1 || slash ~ /\*/) {
+          printf "BAD\t%s\n", $0
+          next
+        }
+        printf "PATH\t%s\n", pattern
+      }' "$codeowners" > "$api/parsed"
+    while IFS="$(printf '\t')" read -r kind val; do
+      case "$kind" in
+        WILDCARD) has_wildcard=1 ;;
+        BAD)
+          printf 'FAIL: CODEOWNERS line uses a form the gate does not read: %s\n' "$val"
+          failed=1
+          ;;
+        PATH)
+          # shellcheck disable=SC2086  # the pattern is a glob on purpose
+          ls -d "$root"$val > /dev/null 2>&1 || {
+            printf 'FAIL: CODEOWNERS names %s, which does not exist\n' "$val"
+            failed=1
+          }
+          ;;
+      esac
+    done < "$api/parsed"
+    if [ "$has_wildcard" -eq 0 ]; then
+      start; cp "$codeowners" "$api/owners"; paths __review_gate_unowned_sentinel__; review author COMMENTED aaaa "$low"
+      check "the repository's CODEOWNERS is readable" "success Low risk"
+    fi
+  fi
+fi
 exit "$failed"

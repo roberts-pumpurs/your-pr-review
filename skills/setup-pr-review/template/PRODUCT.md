@@ -39,6 +39,6 @@ product. Each names the commands, files or pages that answer it. Typical subject
 ## Deliverable
 
 - A verdict: fundamentally sound, sound with gaps, or flawed.
-- Findings in the shared table format, with file:line, split into "blocking in this change" and "roadmap". A finding
-  names where, how to see it, what it contradicts and its size.
+- Findings in the shared table format, with file:line, split into "blocking in this change" (enters Phase 4 as at least
+  High) and "roadmap" (at most Medium). A finding names where, how to see it, what it contradicts and its size.
 - The smallest set of primitives that closes the gap between what ships and the tenets.

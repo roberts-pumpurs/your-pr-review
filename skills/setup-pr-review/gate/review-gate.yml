@@ -1,9 +1,8 @@
 # Every change reaches the default branch as a pull request, and this gate says whether the PR has the review it needs
-# (the "Merge policy" section of the pr-review skill's REPO.md): a maintainer's approval, or for a low-risk change the
-# author's pr-review self-review. The whole decision is .github/scripts/review-gate.sh, run from the default branch with
-# the default branch's CODEOWNERS, so a PR cannot loosen the script or the list that judges it. The workflow never
-# checks out or runs the PR's code. This file runs from the PR's merge ref, so a PR can change it:
-# .github/CODEOWNERS holds it, so that change needs a maintainer.
+# (the "Merge policy" section of the code review skill's REPO.md): a maintainer's approval, or for a low-risk change
+# the author's self-review. Both pull_request_target and pull_request_review run this workflow from the default branch,
+# and the job checks out only .github/scripts/review-gate.sh and .github/CODEOWNERS from the default branch, never the
+# PR's code. A PR therefore cannot modify the workflow, the script, or the CODEOWNERS list that judges it.
 #
 # The decision is the `Review gate` commit status on the head commit. A job can only pass or fail, but a status can
 # stay pending while no review counts, so a PR waiting for review shows no failed check. A review, a push, a new base
@@ -12,13 +11,14 @@
 # status passes and says so: the ruleset's approval is then the whole rule.
 #
 # A layer of a stack is decided against the branch below it, which another pull request's events change: a push, a
-# close, a new base. So a pull request event decides its own pull request, then every open pull request stacked on its
-# head branch, up the stack; a review decides its own alone. A status this job posts starts no workflow of its own.
+# close, a new base. So a pull_request_target event on a branch of this repository decides its own pull request, then
+# every open pull request stacked on its head branch, up the stack; a review decides its own alone. A status this job
+# posts starts no workflow of its own.
 #
 # No job approves a pull request: an approval is a person's.
 name: review-gate
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review, edited, closed]
   pull_request_review:
     types: [submitted, dismissed, edited]
@@ -67,8 +67,8 @@ jobs:
             exit 0
           fi
           # Decide pull request $1 and post the status on its head commit. A status description holds at most 140
-          # characters; the run summary has the rest. A fork's token cannot post a status, so a fork's PR fails here
-          # and waits for a maintainer.
+          # characters; the run summary has the rest. Because this workflow runs on pull_request_target without
+          # checking out PR code, fork PRs also receive a pending status while waiting for a maintainer.
           decide() {
             local decision state head reason
             decision="$(sh .github/scripts/review-gate.sh "$REPO" "$1")"
@@ -81,8 +81,8 @@ jobs:
           # A closed pull request merges nothing; the layers on it are decided again.
           [[ "$ACTION" == closed ]] || decide "$PR_NUMBER"
           # A review changes no decision above its own pull request, and a fork's branch is no base here, so only a
-          # pull request event on a branch of this repository walks up the stack: each walk costs API calls per layer.
-          [[ "$EVENT" == pull_request && "$HEAD_REPO" == "$REPO" ]] || exit 0
+          # pull_request_target event on a branch of this repository walks up the stack: each walk costs API calls per layer.
+          [[ "$EVENT" == pull_request_target && "$HEAD_REPO" == "$REPO" ]] || exit 0
           refs=("$HEAD_REF")
           for ((i = 0; i < ${#refs[@]} && i < 32; i++)); do
             above=$(gh api -X GET "repos/${REPO}/pulls" -f state=open -f base="${refs[$i]}" \

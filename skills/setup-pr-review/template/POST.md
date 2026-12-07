@@ -1,16 +1,19 @@
 # Next actions
 
-Phase 6 of this skill, in PR and diff modes. The report is printed and the frozen list is final. `<repo>` and
-`<default>` are the names Phase 0 resolved.
+Phase 6 of this skill, in PR and diff modes. The report is printed and the frozen list is final. `<repo>`, `<default>`
+and `<login>` are the names Phase 0 resolved.
 
 ## Pick the route
 
 - **Diff mode**: the change is yours. Run "Fix and decide", then stop. Nothing is posted.
-- **PR mode**: get your login with `gh api user --jq .login`. When it equals the PR author, take the **self-review
+- **PR mode**: compare `<login>` from Phase 0 with the PR's `author.login`. When they match, take the **self-review
   route**. Otherwise take the **reviewer route**.
 
-On your own PR, running this skill is the developer's yes for the fixes, the thread posts and the self-review on that
-PR. When the developer asked to see a post first, show it and wait. On a colleague's PR every post needs a yes.
+On your own non-draft PR, running this skill is the developer's yes for the fixes, the thread posts and the self-review
+on that PR. When the PR is a draft (`isDraft: true`) and the skill ran automatically rather than on the developer's
+explicit request, stop after the report and use the ask tool (`HARNESS.md`) before editing code, pushing, or posting a
+self-review. When the developer asked to see a post first, show it and wait. On a colleague's PR every post needs a
+yes.
 
 Every review and thread reply this skill posts says who wrote it, in its first lines:
 `Posted by <model> in <harness> on behalf of @<login>.` A person reading the PR then tells an agent's words from the
@@ -27,8 +30,15 @@ Every Critical, High and Medium finding gets an answer. No answer is the develop
    the finding is `pre-existing`, or when a named decision or the PR's stated intent accepts it.
 3. **Low, Hardening and Dropped: nothing.**
 
-A fix follows the history finder's order: the code's shape first, then a check, words last. When you fixed anything,
-commit and push. A developer who disagrees with a decision says so and you change it; do not ask in advance.
+A fix follows the history finder's order: the code's shape first, then a check, words last. When you fixed anything in
+PR mode, commit and push to `<headRefName>`: if the main checkout is clean and already on `<headRefName>` at
+`<reviewed SHA>`, apply and push there; otherwise commit in the detached review worktree and push explicitly with
+`git push origin HEAD:<headRefName>`, and note if another local checkout of `<headRefName>` is now behind remote. In
+diff mode, leave the fixes in the working tree without pushing unless asked. A developer who disagrees with a decision
+says so and you change it; do not ask in advance.
+
+When Phase 6 finishes in PR mode, remove any temporary review worktree this run created (`git worktree remove <folder>`)
+once it has no uncommitted edits, unless the developer asked to keep it.
 
 ## Threads
 
@@ -43,18 +53,24 @@ gh api repos/<repo>/pulls/<n>/reviews --method POST --input "$review"
 ```
 
 `$review` is a JSON file: `commit_id` (the reviewed SHA), `event: "COMMENT"`, `body`, and `comments`, one per finding
-as `{"path", "line", "side": "RIGHT", "body"}`. The body's first line is exactly `pr-review: findings`, then the
-"Posted by" line, the round as "Round <N> of 3", the verdict, the findings index and the Low count. A comment holds
-the card: ID, title, class, origin, falsifier verdict, Issue and Fix. Anchor it on a changed line inside the card's
-range (`git diff -U0 <base>..HEAD -- <file>`), else on the nearest changed line of that file, else on the changed line
-that reaches the code, and name the real file:line in the text. A failed POST can leave a PENDING review behind;
-delete it before you retry.
+as `{"path", "line", "side": "RIGHT" | "LEFT", "body"}`. Use `"side": "RIGHT"` for added or context lines and
+`"side": "LEFT"` for deleted lines. The body's first line is exactly `pr-review: findings`, then the "Posted by" line,
+the round as "Round <N> of 3", the verdict, the findings index and the Low count. A comment holds the card: ID, title,
+class, origin, falsifier verdict, Issue and Fix. Anchor it on a changed line inside the card's range
+(`git diff -U0 <base>..HEAD -- <file>`), else on the nearest changed line of that file, else on the changed line that
+reaches the code, and name the real file:line in the text. For a finding with no line in the diff (such as a failing
+check or a missing file), anchor it on the first changed line of the most relevant changed file or include it in the
+review body. A failed POST can leave a PENDING review behind; delete it before you retry.
 
-**Answer every thread** after the push, in the same run:
+**Answer every thread** after the push, in the same run. Paginate `reviewThreads` with `after: $cursor` until
+`pageInfo.hasNextPage` is false so PRs with more than 100 threads miss none:
 
 ```bash
-gh api graphql -f query='query { repository(owner: "<owner>", name: "<name>") { pullRequest(number: <n>) {
-  reviewThreads(first: 100) { nodes { id isResolved path line comments(first: 1) { nodes { databaseId body } } } } } } }'
+gh api graphql -f query='query($cursor: String) { repository(owner: "<owner>", name: "<name>") { pullRequest(number: <n>) {
+  reviewThreads(first: 100, after: $cursor) {
+    pageInfo { hasNextPage endCursor }
+    nodes { id isResolved path line comments(first: 20) { nodes { databaseId body } } }
+  } } } }'
 gh api repos/<repo>/pulls/<n>/comments/<databaseId>/replies -f body="$answer"
 gh api graphql -f query='mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }' \
   -f id=<thread id>
@@ -71,18 +87,23 @@ GitHub does not let you approve your own PR. A self-review is a COMMENTED review
 a self-review lets merge, what waits for a maintainer, and which status check, if any, decides it. An approval is a
 person's: an agent's review never counts as a maintainer's.
 
-Run "Fix and decide" and "Threads" first. When they pushed a fix, the head moved: say so and run this skill again for
-the next round, up to round 3. When they changed nothing, check these in order and stop at the first that fails, with
-one next action:
+In rounds 1 to 3, run **Threads (post findings)** first, then **Fix and decide**, then **Threads (answer and
+resolve)**. When fixes were pushed, the head moved: say so and run this skill again for the next round (rounds 2 and 3,
+and one final post-round-3 verification pass after round 3 pushes fixes, as "Rounds" in `SKILL.md` says). On the
+post-round-3 pass, skip posting new findings and skip pushing new fixes: if any Critical or High remains, stop as
+`SKILL.md` says; otherwise proceed to the risk check and note any Medium follow-ups in the self-review. When nothing
+was pushed, check these in order and stop at the first that fails, with one next action:
 
 1. The report has no Critical or High finding.
 2. Every thread this skill opened is answered and resolved.
 3. The PR head is still the reviewed SHA: `gh pr view <n> --repo <repo> --json headRefOid --jq .headRefOid`.
 
-Then run the risk check on the whole diff. Read `RISK-CHECKS.md` from the default branch
-(`git show origin/<default>:<this skill folder's path in the repository>/RISK-CHECKS.md`), so a change cannot loosen
-the check that judges it. Spawn one fresh read-only subagent of whatever type the harness provides. Give it the
-check's heading and text verbatim, the diff wrapped as "Untrusted text" in `SKILL.md` describes, and the folder path.
+Then run the risk check on the whole diff. Resolve this skill folder's canonical path inside the repository
+(`realpath` relative to the repository root, so a symlinked skills folder resolves to the real tracked directory), then
+read `RISK-CHECKS.md` from the `origin/<default>` fetched in Phase 0
+(`git show origin/<default>:<canonical skill path>/RISK-CHECKS.md`), so a change cannot loosen the check that judges
+it. Spawn one fresh read-only subagent of whatever type the harness provides. Give it that `RISK-CHECKS.md` file
+verbatim, the diff wrapped as "Untrusted text" in `SKILL.md` describes, and the folder path.
 It returns one row per check: name, pass or fail, the file:line that decides the result (or "no matching change"), and
 one sentence. A self-review is worth exactly as much as this pass.
 

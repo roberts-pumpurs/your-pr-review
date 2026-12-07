@@ -20,7 +20,9 @@ history and the owner's answers. Edit it by hand when the repository changes, or
    a merge, at release, or by hand. One line each: the command, the folder to run it from, what it decides and how
    long it takes. Leave out a command that needs a secret, a live service or a shared database. "None." when every
    check runs on the pull request.
-In list 1, name only checks that run on a pull request today (a CI workflow, a required hook). -->
+In list 1, name only checks that run on a pull request today (a CI workflow, a required hook). Keep the whole "Checks"
+section concise (target under 25 lines): summarize check groups instead of repeating every matrix variant, because every
+finder receives this section verbatim. -->
 
 ## Units
 
@@ -47,8 +49,8 @@ a stored format, an authorization rule, an install or migration path, a public A
   would be true of any repository is cut.
 - "Reference": the docs, decision records or tests that state the invariant. "none" when nothing states it.
 Add one row per language for its own correctness and idiom rules, pointing at the repository's conventions page.
-Keep the last row. An area whose list runs past one cell says "See <name>" and gets a subsection under "Deep
-checklists". -->
+Keep the last row. Target 8 to 15 high-signal rows; keep each Verify cell to 1 to 3 concrete clauses. An area whose
+list runs past one cell says "See <name>" and gets a subsection under "Deep checklists". -->
 
 | Area and paths | Verify | Reference |
 |---|---|---|
@@ -57,14 +59,16 @@ checklists". -->
 ## Deep checklists
 
 <!-- setup: One `### <name>` subsection per row that says "See <name>": a bullet list a finder receives verbatim.
-Each bullet opens with a bold label and states what must hold, with the paths, types and tests that show it. -->
+Each bullet opens with a bold label and states what must hold, with the paths, types and tests that show it. Keep to
+at most 3 or 4 deep checklists, only for areas whose invariants cannot fit in one table row. -->
 
 ## Repo rules
 
 <!-- setup: Rules of this repository that a finder flags and no check holds. Typical: a new line in an allow list or
 an ignore file whose reason does not hold (name each file); a pin, lock or snapshot moved without the change it
 stands for (name each file); a `TODO`, a skipped test or a disabled lint added without its issue; a rule from
-AGENTS.md or CONTRIBUTING.md that reviewers enforce by hand. -->
+AGENTS.md or CONTRIBUTING.md that reviewers enforce by hand. Target under 15 bullets: every finder receives this
+section verbatim. -->
 
 ## Entry points
 
