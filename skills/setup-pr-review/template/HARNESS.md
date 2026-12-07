@@ -39,9 +39,10 @@ past; a question in the tool reaches the developer as a prompt.
 
 - Start the subagents of one step in one message, so they run at once.
 - "Read-only" is an instruction in the subagent's prompt: it changes no tracked file, runs no mutating command, posts
-  nothing, and sends no diff text in web requests. Use a read-only agent type where the harness has one that still reads
-  whole files (Claude Code's `Explore` reads excerpts: use `general-purpose` for a finder, a falsifier or a research
-  pass, and confirm `git status` stays clean after read-only phases when reviewing untrusted PRs).
+  nothing, and sends no diff text in web requests. Research passes and finders that run `gh` (`gh api`, `gh pr list`)
+  need a subagent type with shell and network access, not a network-disabled read-only sandbox (such as a sandboxed
+  `research` agent) or an excerpt-only explorer (Claude Code's `Explore`). Use a general-purpose subagent with explicit
+  read-only instructions, and confirm `git status` stays clean after read-only phases when reviewing untrusted PRs.
 - "A different model" or "a peer-tier model from another vendor" uses the tool's `model` argument, where it has one.
   Without one, the subagent runs on your model: go on.
 - A subagent knows only its prompt. Give it every file, path and rule its step names, verbatim where the step says

@@ -7,7 +7,8 @@ left out. When a pass runs as a subagent, give it this opening, its section of t
 once and none waits for another.
 
 Start every pass with what the repository says about itself: `README.md`, `AGENTS.md`, `CLAUDE.md`,
-`CONTRIBUTING.md`, and the index of `docs/`. Then check each claim against the code.
+`CONTRIBUTING.md`, and the index of `docs/`. Then check each claim against the code. Set `GH_PAGER=cat` (or pass
+`--jq`) on every `gh` command so non-interactive shells never hang on a pager.
 
 ## 1. Map
 

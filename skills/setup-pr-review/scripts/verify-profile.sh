@@ -108,8 +108,14 @@ if [ -f "$repo_md" ]; then
 fi
 
 # 5. Extract backticked path/glob candidates from the four profile files and verify each matches a tracked file.
+git -C "$root" ls-files | awk -F/ '{ print $1 }' | sort -u > "$work/top_entries.txt"
+
 extract_paths() {
-  awk '
+  awk -v top_file="$work/top_entries.txt" '
+    BEGIN {
+      while ((getline e < top_file) > 0) top[e] = 1
+      close(top_file)
+    }
     /^```/ { in_fence = !in_fence; next }
     in_fence { next }
     {
@@ -122,15 +128,31 @@ extract_paths() {
         if (tok ~ /^[-@$#]/ || tok == "*" || tok == "/") continue
         # Strip optional :line or :start-end suffix.
         sub(/:[0-9]+(-[0-9]+)?$/, "", tok)
-        # Skip plain skill filenames unless they include a slash.
-        if (tok ~ /^(SKILL|POST|HARNESS|REPO|PRODUCT|SECURITY|RISK-CHECKS)\.md$/) continue
-        is_path = (tok ~ /\// || tok ~ /\*/ || tok ~ /^(README|AGENTS|CLAUDE|CONTRIBUTING|LICENSE)\.md$/ ||
-                   tok ~ /^(Cargo\.toml|package\.json|go\.mod|go\.work|pyproject\.toml|Makefile|Dockerfile)$/)
-        if (!is_path) continue
+        # Skip single-segment leading-slash commands or routes such as /health or /status unless dotted.
+        if (tok ~ /^\/[^\/]+$/ && tok !~ /\./) continue
         # Strip leading slash for CODEOWNERS-style root paths.
         sub(/^\//, "", tok)
         if (tok == "" || tok == "*") continue
-        printf "%d\t%s\n", NR, tok
+        # Skip plain skill filenames unless they include a slash.
+        if (tok ~ /^(SKILL|POST|HARNESS|REPO|PRODUCT|SECURITY|RISK-CHECKS)\.md$/) continue
+        if (tok ~ /\//) {
+          first = tok
+          sub(/\/.*$/, "", first)
+          has_ext = (tok ~ /\.[A-Za-z0-9]{1,6}$/)
+          is_dir_or_glob = (tok ~ /\/$/ || tok ~ /\*/)
+          # Require either a tracked top-level segment, a file extension, a trailing slash, or a glob;
+          # this skips bare package imports and GitHub owner/repo pairs like next/image or owner/repo.
+          if (!(first in top) && !has_ext && !is_dir_or_glob) continue
+          printf "%d\t%s\n", NR, tok
+          continue
+        }
+        # Slashless tokens: accept root globs starting with *. or well-known root filenames;
+        # skip code/SQL/crate wildcards like console.*, twilight-*, feed_*, export_*.
+        if (tok ~ /^\*\.[A-Za-z0-9]+$/ ||
+            tok ~ /^(README|AGENTS|CLAUDE|CONTRIBUTING|LICENSE)\.md$/ ||
+            tok ~ /^(Cargo\.toml|package\.json|go\.mod|go\.work|pyproject\.toml|Makefile|Dockerfile)$/) {
+          printf "%d\t%s\n", NR, tok
+        }
       }
     }' "$1"
 }

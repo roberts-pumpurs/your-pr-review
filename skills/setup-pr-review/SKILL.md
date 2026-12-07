@@ -28,7 +28,8 @@ session before step 1: it names the tool for each in your harness, and the rules
 
 ## 1. Survey
 
-Run from the repository's root.
+Run from the repository's root. Set `GH_PAGER=cat` (or pass `--jq`) on `gh` commands so non-interactive shells never
+hang on a pager.
 
 1. Resolve `<repo>` and `<default>`. When GitHub is configured (`gh repo view --json nameWithOwner --jq .nameWithOwner`
    succeeds), read `<repo>` and `<default>` (`--json defaultBranchRef --jq .defaultBranchRef.name`). Without a GitHub
@@ -43,9 +44,10 @@ Run from the repository's root.
 3. Pick the mode. A `<project>-code-review` folder that holds a `REPO.md` means **refresh**: read "Refresh" below
    first. No folder of that name means a **first install**. A folder of that name without a `REPO.md` is somebody's
    hand-written review skill: read its files as one more input to the research, and show the owner a diff before you
-   write over any of them. Also check all skills folders for any existing code or PR review skill under another name
-   (such as `code-review`, `pr-review`, or `*-pr-review`): read it as research input, and ask the owner in step 3
-   whether to keep, replace or remove it.
+   write over any of them. Also search both root and nested monorepo skills folders
+   (`find . -path '*/skills/*/SKILL.md' -not -path '*/node_modules/*' -not -path '*/.git/*'`) for any existing code or
+   PR review skill under another name (such as `code-review`, `pr-review`, or `*-pr-review`): read it as research input,
+   and ask the owner in step 3 whether to keep, replace or remove it.
 4. Look for a review rule already in force: `git grep -nE 'review: approve|risk: (low|one-way)'`, and any workflow
    or script that reads review bodies or posts a status. This skill's self-review opens with `pr-review: approve`
    and `pr-review-risk:`. A rule that reads other words is a conflict for step 3.
