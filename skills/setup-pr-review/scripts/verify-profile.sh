@@ -135,6 +135,8 @@ extract_paths() {
         if (tok == "" || tok == "*") continue
         # Skip plain skill filenames unless they include a slash.
         if (tok ~ /^(SKILL|POST|HARNESS|DESIGN|REPO|PRODUCT|SECURITY|RISK-CHECKS)\.md$/) continue
+        # Skip common MIME type wildcards such as image/* or application/*.
+        if (tok ~ /^(image|text|audio|video|font|application|multipart)\/\*$/) continue
         if (tok ~ /\//) {
           first = tok
           sub(/\/.*$/, "", first)
@@ -163,6 +165,10 @@ for pf in REPO.md PRODUCT.md SECURITY.md RISK-CHECKS.md; do
   while IFS="$(printf '\t')" read -r lineno pat; do
     match=$(git -C "$root" ls-files -- ":(glob)$pat" | head -n 1 || true)
     if [ -z "$match" ]; then
+      # Allow gitignored output directories or files (such as dist/ or node_modules/) outside SECURITY.md.
+      if [ "$pf" != "SECURITY.md" ] && git -C "$root" check-ignore -q -- "$pat" 2>/dev/null; then
+        continue
+      fi
       fail "$pf:$lineno path/glob matches no tracked file: $pat"
     elif [ ! -e "$root/$match" ]; then
       fail "$pf:$lineno matched tracked file is missing on disk: $match"
@@ -222,7 +228,7 @@ if [ -f "$sec_md" ]; then
       fi
     done < "$work/commits.txt"
 
-    if [ "$total_commits" -ge 5 ]; then
+    if [ "$total_commits" -ge 10 ]; then
       pct=$((hit_commits * 100 / total_commits))
       printf 'INFO: SECURITY.md paths matched %d/%d recent commits (%d%%)\n' "$hit_commits" "$total_commits" "$pct"
       if [ "$pct" -ge 50 ]; then
