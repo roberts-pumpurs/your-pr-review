@@ -59,6 +59,7 @@ skills/setup-pr-review/
     SKILL.md.tmpl    engine: the pipeline, installed as SKILL.md
     POST.md          engine: fixes, threads, self-review, reviewer drafts
     HARNESS.md       engine: which tool asks, starts a subagent or runs in the background, per harness
+    DESIGN.md        engine: default deep-module architecture rubric when the repository has no design skill
     REPO.md          profile: checks, units, boundaries, checklists, entry points, merge policy
     PRODUCT.md       profile: tenets and the product questions
     SECURITY.md      profile: sensitive paths and what to trace

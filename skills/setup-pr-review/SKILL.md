@@ -13,8 +13,8 @@ repository's name in lower case, with each run of characters outside `a-z0-9` as
 
 `template/` in this skill folder holds the skill in two parts:
 
-- The **engine**, `SKILL.md.tmpl` (installed as `SKILL.md`), `POST.md` and `HARNESS.md`: the review pipeline. It is the
-  same in every repository. Copy it and leave it as it is.
+- The **engine**, `SKILL.md.tmpl` (installed as `SKILL.md`), `POST.md`, `HARNESS.md` and `DESIGN.md`: the review
+  pipeline. It is the same in every repository. Copy it and leave it as it is.
 - The **profile**, `REPO.md`, `PRODUCT.md`, `SECURITY.md` and `RISK-CHECKS.md`: what a reviewer who knows this
   repository knows. Each file is a form whose `<!-- setup: -->` comments say what belongs in each section. You fill
   it.
@@ -96,9 +96,9 @@ question clearly instead of reporting handover complete, and apply the answers w
 
 ## 4. Write
 
-1. Copy `template/SKILL.md.tmpl` to `<skill folder>/SKILL.md`, and copy `template/POST.md` and `template/HARNESS.md`
-   unchanged. In `<skill folder>/SKILL.md`, edit only the frontmatter: put the skill's name in `name:` and the project's
-   name for `PROJECT` in `description:`.
+1. Copy `template/SKILL.md.tmpl` to `<skill folder>/SKILL.md`, and copy `template/POST.md`, `template/HARNESS.md` and
+   `template/DESIGN.md` unchanged. In `<skill folder>/SKILL.md`, edit only the frontmatter: put the skill's name in
+   `name:` and the project's name for `PROJECT` in `description:`.
 2. Fill the four profile files from the evidence and the owner's answers, section by section, as each `setup:`
    comment says. Then delete every `setup:` comment.
 3. Only when the owner said yes to the review gate: read `GATE.md` in this skill folder and follow it.
@@ -159,8 +159,9 @@ an agent to the skill after it opens a pull request; and a commit of the skill f
 
 The skill folder already holds a profile. The engine moves forward and the profile keeps what people put into it.
 
-1. Copy `template/SKILL.md.tmpl` (as `SKILL.md`), `template/POST.md` and `template/HARNESS.md` over the installed ones,
-   keeping the installed `name:` and `description:` lines. Show `git diff --stat` for the three files.
+1. Copy `template/SKILL.md.tmpl` (as `SKILL.md`), `template/POST.md`, `template/HARNESS.md` and `template/DESIGN.md`
+   over the installed ones, keeping the installed `name:` and `description:` lines. Show `git diff --stat` for the four
+   files.
 2. If the repository already has the review gate installed (`.github/scripts/review-gate.sh` or
    `.github/workflows/review-gate.yml` exists), copy `gate/review-gate.sh`, `gate/review-gate-test.sh` and
    `gate/review-gate.yml` over the installed files, show their diff, and run `sh .github/scripts/review-gate-test.sh`.

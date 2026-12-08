@@ -155,11 +155,12 @@ row whose "Verify" cell says "See <name>" gets that subsection of "Deep checklis
 
 **Lenses.** Every group also gets these lenses:
 
-- **Architecture.** Apply the deletion test to every new module, wrapper and abstraction; flag a new seam with one
-  adapter; flag behavior spread across callers that one module could own, and a rule copied into a second place; flag
-  dynamic or bare values where a type would make an invalid state unrepresentable; flag tests that reach past a
-  module's interface. Check where the change puts things against the map the profile's "References" names, and include
-  the design skill it names, when it names one. Before calling a choice wrong, find the decision record that made it.
+- **Architecture.** Include the design skill named in the profile's "References" section, or `DESIGN.md` from this
+  skill folder verbatim when "References" names none. Apply the deletion test to every new module, wrapper and
+  abstraction; flag a new seam with one adapter; flag behavior spread across callers that one module could own, and a
+  rule copied into a second place; flag dynamic or bare values where a type would make an invalid state
+  unrepresentable; flag tests that reach past a module's interface. Check where the change puts things against the map
+  the profile's "References" names. Before calling a choice wrong, find the decision record that made it.
 - **Product.** Under 400 counted lines, include `PRODUCT.md` from this skill folder verbatim (PR and diff modes). At
   400 or more, the product finder below takes this lens instead.
 - **Impact.** See the finder rules below.

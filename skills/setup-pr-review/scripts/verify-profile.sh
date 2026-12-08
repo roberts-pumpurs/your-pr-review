@@ -31,7 +31,7 @@ warn() {
 }
 
 # 1. Required files and configured frontmatter.
-for f in SKILL.md POST.md HARNESS.md REPO.md PRODUCT.md SECURITY.md RISK-CHECKS.md; do
+for f in SKILL.md POST.md HARNESS.md DESIGN.md REPO.md PRODUCT.md SECURITY.md RISK-CHECKS.md; do
   [ -f "$skill_dir/$f" ] || fail "missing required file: $skill_dir/$f"
 done
 
@@ -134,7 +134,7 @@ extract_paths() {
         sub(/^\//, "", tok)
         if (tok == "" || tok == "*") continue
         # Skip plain skill filenames unless they include a slash.
-        if (tok ~ /^(SKILL|POST|HARNESS|REPO|PRODUCT|SECURITY|RISK-CHECKS)\.md$/) continue
+        if (tok ~ /^(SKILL|POST|HARNESS|DESIGN|REPO|PRODUCT|SECURITY|RISK-CHECKS)\.md$/) continue
         if (tok ~ /\//) {
           first = tok
           sub(/\/.*$/, "", first)
