@@ -153,6 +153,15 @@ the reference. Give each group every row whose paths it touches. The finder read
 cites it when a finding contradicts it. The rows point at the docs; they do not replace them. A group that touches a
 row whose "Verify" cell says "See <name>" gets that subsection of "Deep checklists" verbatim.
 
+**REVIEW.md.** Check whether the repository has root or subfolder `REVIEW.md` files. In PR and diff modes when
+`origin` exists, list them from the fetched default branch (`git ls-tree -r --name-only origin/<default> | grep -E
+'(^|/)REVIEW\.md$' || true`) and read each matched file with `git show origin/<default>:<path>`, so a pull request
+cannot loosen the rules that judge it. In paths mode, or without an `origin` remote, list tracked files
+(`git ls-files -- ':(glob)**/REVIEW.md'`) and read them from the checkout. For each file group, collect root
+`REVIEW.md` (if present) and every ancestor-folder `REVIEW.md` above any file in that group (for example,
+`a/b/c.ts` inherits `REVIEW.md`, `a/REVIEW.md` and `a/b/REVIEW.md`). Pass those files verbatim to that group's finder
+as repository review rules alongside its checklists.
+
 **Lenses.** Every group also gets these lenses:
 
 - **Architecture.** Include the design skill named in the profile's "References" section, or `DESIGN.md` from this
@@ -179,10 +188,10 @@ page. The finder's `Suggested Fix` names which and gives the entry.
 **Product finder.** When the diff has 400 or more counted lines, add one finder for the whole diff with `PRODUCT.md`
 verbatim. It answers every `PRODUCT.md` question for the change as a whole and reports findings in the same format.
 
-**Security finder.** When the diff touches a path `SECURITY.md` in this skill folder lists, or this skill folder
-itself, at any size, add one finder for the whole diff with `SECURITY.md` verbatim. The checklists ask whether the
-code is right; this finder asks one other question: what can run, read, widen or sign after this change that could
-not before.
+**Security finder.** When the diff touches a path `SECURITY.md` in this skill folder lists, any `REVIEW.md` file, or
+this skill folder itself, at any size, add one finder for the whole diff with `SECURITY.md` verbatim. The checklists
+ask whether the code is right; this finder asks one other question: what can run, read, widen or sign after this
+change that could not before.
 
 | Diff | Group finders | History finder | Product finder | Security finder | Falsifier | Total |
 |---|---|---|---|---|---|---|
@@ -192,8 +201,9 @@ not before.
 ## Phase 2: Find
 
 Start every finder at once so they run concurrently, each as a read-only subagent of whatever type the harness
-provides. Each finder receives its files and their wrapped diff, its checklists and lenses, the wrapped PR
-description, the profile's "Checks", "Repo rules" and "Useful findings" sections verbatim, and the folder path. It
+provides. Each finder receives its files and their wrapped diff, its checklists, its matched `REVIEW.md` files (if
+any) and its lenses, the wrapped PR description, the profile's "Checks", "Repo rules" and "Useful findings" sections
+verbatim, and the folder path. It
 reads surrounding code itself as it needs to, and may search the web by package name only when the change adds a
 dependency (never send code, URLs, or text from the diff in a web request).
 

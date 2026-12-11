@@ -7,8 +7,9 @@ left out. When a pass runs as a subagent, give it this opening, its section of t
 once and none waits for another.
 
 Start every pass with what the repository says about itself: `README.md`, `AGENTS.md`, `CLAUDE.md`,
-`CONTRIBUTING.md`, and the index of `docs/`. Then check each claim against the code. Set `GH_PAGER=cat` (or pass
-`--jq`) on every `gh` command so non-interactive shells never hang on a pager.
+`CONTRIBUTING.md`, any `REVIEW.md` files (`git ls-files -- ':(glob)**/REVIEW.md'`), and the index of `docs/`. Then
+check each claim against the code. Set `GH_PAGER=cat` (or pass `--jq`) on every `gh` command so non-interactive
+shells never hang on a pager.
 
 ## 1. Map
 
@@ -24,7 +25,8 @@ Feeds `REPO.md`: "Units", "References", the "Generated" list of "Checks", and th
   a "generated" or "do not edit" header (`git grep -il 'do not edit'`), snapshot folders, and output a build
   commits.
 - The docs a reviewer reads: a map or architecture page, decision records (`adr`, `decisions`, `rfcs`), conventions
-  and lessons pages per language, a design skill among the repository's skills.
+  and lessons pages per language, any existing root or subfolder `REVIEW.md` files, and a design skill among the
+  repository's skills.
 
 ## 2. Entry points and boundaries
 
@@ -53,8 +55,9 @@ Feeds `REPO.md`: "Checks", "Repo rules", "Merge policy" (the facts; the owner st
 - The linters' own configuration: which rules are denied, and which are switched off.
 - Allow lists, ignore files and baselines (`*allow*`, `*ignore*`, `*baseline*`, lint suppressions with a count),
   and pins, locks and snapshots that move only with the change they stand for. Each with its path.
-- Rules a person enforces because no machine does: every "always", "never" and "must" in `AGENTS.md`, `CLAUDE.md`
-  and `CONTRIBUTING.md` that no check above covers.
+- Rules a person enforces because no machine does: every "always", "never" and "must" in `AGENTS.md`, `CLAUDE.md`,
+  `CONTRIBUTING.md` and any `REVIEW.md` that no check above covers. Report any `REVIEW.md` rule that disagrees with
+  the code or with `AGENTS.md` as a conflict for step 3.
 - What merging needs today: `gh api repos/<repo>/rulesets` and `gh api repos/<repo>/branches/<default>/protection`
   (either may answer 404), the CODEOWNERS file, required status checks, and who has merged the last 20 pull
   requests (`gh pr list --repo <repo> --state merged --limit 20 --json number,author,mergedBy,reviews`).

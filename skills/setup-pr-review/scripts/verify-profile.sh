@@ -1,10 +1,11 @@
 #!/bin/sh
 # Verify an installed <project>-code-review skill folder against its git repository.
-# Usage: sh verify-profile.sh <skill-folder>
+# Usage: sh verify-profile.sh <skill-folder> [REVIEW.md ...]
 # Exits 0 when all hard checks pass (warnings print to stdout), 1 when any hard check fails.
 set -eu
 
-skill_dir=${1:?usage: verify-profile.sh <skill-folder>}
+skill_dir=${1:?usage: verify-profile.sh <skill-folder> [REVIEW.md ...]}
+shift
 if [ ! -d "$skill_dir" ]; then
   printf 'FAIL: skill folder does not exist: %s\n' "$skill_dir" >&2
   exit 1
@@ -159,21 +160,60 @@ extract_paths() {
     }' "$1"
 }
 
-for pf in REPO.md PRODUCT.md SECURITY.md RISK-CHECKS.md; do
-  [ -f "$skill_dir/$pf" ] || continue
-  extract_paths "$skill_dir/$pf" > "$work/paths_$pf.tsv"
+check_extracted_paths() {
+  src_file=$1
+  label=$2
+  allow_ignored=$3
+  extract_paths "$src_file" > "$work/paths_current.tsv"
   while IFS="$(printf '\t')" read -r lineno pat; do
     match=$(git -C "$root" ls-files -- ":(glob)$pat" | head -n 1 || true)
     if [ -z "$match" ]; then
+      # Accept newly created root or subfolder REVIEW.md files that exist on disk before git add.
+      case "$pat" in
+        REVIEW.md|*/REVIEW.md)
+          if [ -f "$root/$pat" ]; then
+            continue
+          fi
+          ;;
+      esac
       # Allow gitignored output directories or files (such as dist/ or node_modules/) outside SECURITY.md.
-      if [ "$pf" != "SECURITY.md" ] && git -C "$root" check-ignore -q -- "$pat" 2>/dev/null; then
+      if [ "$allow_ignored" = 1 ] && git -C "$root" check-ignore -q -- "$pat" 2>/dev/null; then
         continue
       fi
-      fail "$pf:$lineno path/glob matches no tracked file: $pat"
+      fail "$label:$lineno path/glob matches no tracked file: $pat"
     elif [ ! -e "$root/$match" ]; then
-      fail "$pf:$lineno matched tracked file is missing on disk: $match"
+      fail "$label:$lineno matched tracked file is missing on disk: $match"
     fi
-  done < "$work/paths_$pf.tsv"
+  done < "$work/paths_current.tsv"
+}
+
+for pf in REPO.md PRODUCT.md SECURITY.md RISK-CHECKS.md; do
+  [ -f "$skill_dir/$pf" ] || continue
+  allow_ignored=1
+  [ "$pf" = "SECURITY.md" ] && allow_ignored=0
+  check_extracted_paths "$skill_dir/$pf" "$pf" "$allow_ignored"
+done
+
+# 5b. Verify any REVIEW.md files passed on the command line (authored or updated by setup-pr-review).
+for rmd in "$@"; do
+  if [ ! -f "$rmd" ]; then
+    fail "REVIEW.md file does not exist: $rmd"
+    continue
+  fi
+  if grep -n 'setup:' "$rmd" > "$work/rmd_setup.txt" 2>/dev/null; then
+    while IFS= read -r line; do
+      fail "setup marker left behind: $rmd:$line"
+    done < "$work/rmd_setup.txt"
+  fi
+  check_extracted_paths "$rmd" "$rmd" 1
+  rmd_lines=$(wc -l < "$rmd" | tr -d ' ')
+  case "$rmd" in
+    REVIEW.md|./REVIEW.md|"$root/REVIEW.md") rmd_limit=50 ;;
+    *) rmd_limit=60 ;;
+  esac
+  if [ "$rmd_lines" -gt "$rmd_limit" ]; then
+    warn "$rmd is $rmd_lines lines (target <= $rmd_limit to keep finder context tight)"
+  fi
 done
 
 # 6. Entry points section names at least one tracked file unless "None."

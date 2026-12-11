@@ -18,7 +18,7 @@ requests touch adds this finder to every review. Target under 15 specific globs,
 that they trigger on a minority of recent PRs unless the whole repository is security-critical. Keep the two closing
 items. -->
 
-This skill's own folder, and any dependency change (a manifest, a lockfile, a pinned action).
+This skill's own folder, any `REVIEW.md` file, and any dependency change (a manifest, a lockfile, a pinned action).
 
 ## What to trace
 
@@ -35,8 +35,8 @@ roles and commands. Keep those that apply, and keep "The review itself":
   used, what is verified before anything is unpacked. For a new or changed dependency: its pin, its source, what its
   build script runs. -->
 
-- **The review itself.** A change to the merge policy, CODEOWNERS, the risk check or this skill: say what a later PR
-  could merge with it that it could not before.
+- **The review itself.** A change to the merge policy, CODEOWNERS, the risk check, any `REVIEW.md` file or this
+  skill: say what a later PR could merge with it that it could not before.
 
 <!-- setup: Close with one "Out of scope:" line: the risks the owner accepts, each with the decision record or doc
 that accepts it. Leave the line out when there are none. -->

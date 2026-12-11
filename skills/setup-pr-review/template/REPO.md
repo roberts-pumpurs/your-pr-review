@@ -50,7 +50,10 @@ a stored format, an authorization rule, an install or migration path, a public A
 - "Reference": the docs, decision records or tests that state the invariant. "none" when nothing states it.
 Add one row per language for its own correctness and idiom rules, pointing at the repository's conventions page.
 Keep the last row. Target 8 to 15 high-signal rows; keep each Verify cell to 1 to 3 concrete clauses. An area whose
-list runs past one cell says "See <name>" and gets a subsection under "Deep checklists". -->
+list runs past one cell says "See <name>" and gets a subsection under "Deep checklists". When a unit keeps its
+folder-scoped rules in `<unit>/REVIEW.md`, do not duplicate those bullets here: keep cross-folder rows here and point
+the unit's row to `<unit>/REVIEW.md` (the engine loads ancestor `REVIEW.md` files automatically from the default
+branch). -->
 
 | Area and paths | Verify | Reference |
 |---|---|---|
@@ -100,7 +103,8 @@ wrong without reading the decision that made it, and praise.
 
 <!-- setup: Where a finder reads before it judges. One line each, only those that exist: the map of folders or
 modules; the architecture page; the decision records and their folder; the conventions and lessons pages per
-language; the design skill for the architecture lens, when the repository has one. -->
+language; any root or subfolder `REVIEW.md` files; the design skill for the architecture lens, when the repository
+has one. -->
 
 ## Merge policy
 

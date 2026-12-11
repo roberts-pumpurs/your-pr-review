@@ -47,7 +47,8 @@ hang on a pager.
    write over any of them. Also search both root and nested monorepo skills folders
    (`find . -path '*/skills/*/SKILL.md' -not -path '*/node_modules/*' -not -path '*/.git/*'`) for any existing code or
    PR review skill under another name (such as `code-review`, `pr-review`, or `*-pr-review`): read it as research input,
-   and ask the owner in step 3 whether to keep, replace or remove it.
+   and ask the owner in step 3 whether to keep, replace or remove it. Also check for existing root or subfolder
+   `REVIEW.md` files (`git ls-files -- ':(glob)**/REVIEW.md'`): read them as research input.
 4. Look for a review rule already in force: `git grep -nE 'review: approve|risk: (low|one-way)'`, and any workflow
    or script that reads review bodies or posts a status. This skill's self-review opens with `pr-review: approve`
    and `pr-review-risk:`. A rule that reads other words is a conflict for step 3.
@@ -80,6 +81,13 @@ knows, so each question offers the research's own candidates to pick from and sa
   State what the branch rules and CODEOWNERS enforce today, so the owner answers against facts.
 - **Conflicts.** Each place where the research found two sources that disagree, plus any existing review skill found
   under another name in step 1. Which is right, and what should happen to an existing review skill?
+- **Subfolder `REVIEW.md` layout.** Ask this only when the repository has two or more units, or already has one or
+  more `REVIEW.md` files. For a single-unit repository with no `REVIEW.md`, keep all checklists inside `REPO.md` and
+  do not ask. When asking, offer two layouts: keep all checklists in `REPO.md` (single folder inside skills, default),
+  or place unit-scoped invariants in `<unit>/REVIEW.md` (and optionally repo-wide review rules in root `REVIEW.md`) so
+  both this skill and Anthropic's `/code-review` follow the same files without duplication. Cross-folder seams, globs,
+  checks, entry points and merge policy stay in `REPO.md` either way. When `REVIEW.md` files already exist, ask
+  whether to keep them as is or update them from the research.
 - **The review gate.** When GitHub is available, count human collaborators with write access
   (`gh api --paginate repos/<repo>/collaborators --jq '[.[] | select(.type == "User" and .permissions.push)] | length'`).
   The gate's maintainer is a person with write access who is not the author: with one person, a risky change would wait
@@ -101,7 +109,12 @@ question clearly instead of reporting handover complete, and apply the answers w
    `name:` and the project's name for `PROJECT` in `description:`.
 2. Fill the four profile files from the evidence and the owner's answers, section by section, as each `setup:`
    comment says. Then delete every `setup:` comment.
-3. Only when the owner said yes to the review gate: read `GATE.md` in this skill folder and follow it.
+3. Only when the owner chose the `REVIEW.md` layout (or asked to update existing `REVIEW.md` files): read
+   `REVIEW-MD.md` in this skill folder and follow its forms and size budgets. Do not duplicate unit-scoped clauses in
+   `REPO.md`'s "Checklists" or "Deep checklists": keep cross-folder rows in `REPO.md` and point each unit's row to
+   `<unit>/REVIEW.md` (for example, `Follow \`bot/REVIEW.md\`` with Reference `bot/REVIEW.md`). When updating an
+   existing human-authored `REVIEW.md`, show a diff before writing over it.
+4. Only when the owner said yes to the review gate: read `GATE.md` in this skill folder and follow it.
 
 Writing rules for the profile:
 
@@ -119,9 +132,10 @@ Writing rules for the profile:
 Check the written skill, and fix what fails:
 
 1. Run the bundled verification script from the repository root:
-   `sh <this setup skill folder>/scripts/verify-profile.sh <skill folder>`
-   It checks mechanically that no `setup:` markers remain, every required `REPO.md` heading exists, every backticked
-   path or glob in the four profile files matches a tracked file (`git ls-files -- ':(glob)<pattern>'`), every
+   `sh <this setup skill folder>/scripts/verify-profile.sh <skill folder> [REVIEW.md ...]`
+   Pass any `REVIEW.md` files you wrote or updated as trailing arguments. It checks mechanically that no `setup:`
+   markers remain, every required `REPO.md` heading exists, every backticked path or glob in the four profile files
+   (and any passed `REVIEW.md` files) matches a tracked file (`git ls-files -- ':(glob)<pattern>'`), every
    "Checklists" row has an existing reference or "none", every "See `<name>`" has its `### <name>` subsection under
    "Deep checklists", every "Entry points" line names a tracked file, `REPO.md` stays within its size budget, and
    `SECURITY.md` paths do not trigger on nearly every recent commit. Fix every error it reports and review any warning.
@@ -144,16 +158,17 @@ skill on it in PR mode, read-only, and post nothing. Compare the report with wha
 
 Say, in this order:
 
-- the skill folder and the files in it;
-- what the profile holds, as counts: checklist rows, deep checklists, entry points, tenets, one-way doors, security
-  paths;
+- the skill folder and the files in it, plus any `REVIEW.md` files authored or updated;
+- what the profile holds, as counts: checklist rows, deep checklists, `REVIEW.md` files (when used), entry points,
+  tenets, one-way doors, security paths;
 - each item explicitly skipped by the owner (or, in a non-blocking ask tool, any question still awaiting an answer,
   without declaring the install final), and each section that holds "None." with why;
 - with the review gate installed, the two steps `GATE.md` leaves to the owner;
 - how to run it: the skill's name with a PR number, a path, or nothing.
 
 Then offer two things, and do each only on a yes: one line in the repository's `AGENTS.md` or `CLAUDE.md` that sends
-an agent to the skill after it opens a pull request; and a commit of the skill folder on a new branch.
+an agent to the skill after it opens a pull request; and a commit of the skill folder (and any authored or updated
+`REVIEW.md` files) on a new branch.
 
 ## Refresh
 
@@ -166,8 +181,10 @@ The skill folder already holds a profile. The engine moves forward and the profi
    `.github/workflows/review-gate.yml` exists), copy `gate/review-gate.sh`, `gate/review-gate-test.sh` and
    `gate/review-gate.yml` over the installed files, show their diff, and run `sh .github/scripts/review-gate-test.sh`.
 3. Run the research as on a first install, with the installed profile as one more input.
-4. For each profile section, compare the evidence with the installed text. Propose an edit only for what the
-   evidence shows: a path that no longer matches a file, an area with no row, a new entry point, a rule the history
-   added, a section a newer template has and the installed file lacks. Hand-written tenets and owner's answers stay
+4. For each profile section, and for any existing `REVIEW.md` files the repository uses (following `REVIEW-MD.md`),
+   compare the evidence with the installed text. Propose an edit only for what the evidence shows: a path that no
+   longer matches a file, an area with no row, a new entry point, a rule the history added, a section a newer template
+   has and the installed file lacks. Hand-written tenets, human-authored `REVIEW.md` rules and owner's answers stay
    unless the evidence contradicts them; then ask.
-5. Show the proposed edits as one diff per file. Apply them on a yes. Then run "5. Verify" and "6. Hand over".
+5. Show the proposed edits as one diff per file. Apply them on a yes. Then run "5. Verify" (passing any updated
+   `REVIEW.md` files) and "6. Hand over".

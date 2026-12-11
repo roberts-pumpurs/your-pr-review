@@ -37,8 +37,9 @@ Both skills need `git`. Pull request mode and the review gate also need an authe
 
 ## What the review does
 
-- One finder per file group reads the change with the checklists its paths trigger. Larger diffs add a history
-  finder and a product finder. Sensitive paths add a security finder.
+- One finder per file group reads the change with the checklists its paths trigger and any root or parent-folder
+  `REVIEW.md` files read from the default branch. Larger diffs add a history finder and a product finder. Sensitive
+  paths add a security finder.
 - A falsifier with a clean context tries to disprove every finding. It must trace a path from a production entry
   point to the cited line. No path, no finding.
 - Severity follows from the falsifier's verdict by rule. Style and naming never reach the report.
@@ -52,6 +53,7 @@ Both skills need `git`. Pull request mode and the review gate also need an authe
 skills/setup-pr-review/
   SKILL.md           the setup steps
   RESEARCH.md        the six research passes
+  REVIEW-MD.md       optional root and subfolder REVIEW.md forms and rules
   GATE.md            the optional review gate, and how to install it
   gate/              the gate's workflow, script and test
   scripts/           verify-profile.sh: checks markers, paths, headings and budgets
