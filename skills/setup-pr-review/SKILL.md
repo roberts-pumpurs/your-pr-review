@@ -80,7 +80,9 @@ knows, so each question offers the research's own candidates to pick from and sa
 - **Merge policy.** What should a self-review let merge, what always waits for a maintainer, and whom to request?
   State what the branch rules and CODEOWNERS enforce today, so the owner answers against facts.
 - **Conflicts.** Each place where the research found two sources that disagree, plus any existing review skill found
-  under another name in step 1. Which is right, and what should happen to an existing review skill?
+  under another name in step 1. Which is right, and what should happen to an existing review skill? If research found a
+  dedicated module-design skill (`.../SKILL.md`), also ask whether to set `Architecture lens:` in `REPO.md` to it or
+  keep the bundled `DESIGN.md`.
 - **Subfolder `REVIEW.md` layout.** Ask this only when the repository has two or more units, or already has one or
   more `REVIEW.md` files. For a single-unit repository with no `REVIEW.md`, keep all checklists inside `REPO.md` and
   do not ask. When asking, offer two layouts: keep all checklists in `REPO.md` (single folder inside skills, default),
@@ -110,10 +112,7 @@ question clearly instead of reporting handover complete, and apply the answers w
 2. Fill the four profile files from the evidence and the owner's answers, section by section, as each `setup:`
    comment says. Then delete every `setup:` comment.
 3. Only when the owner chose the `REVIEW.md` layout (or asked to update existing `REVIEW.md` files): read
-   `REVIEW-MD.md` in this skill folder and follow its forms and size budgets. Do not duplicate unit-scoped clauses in
-   `REPO.md`'s "Checklists" or "Deep checklists": keep cross-folder rows in `REPO.md` and point each unit's row to
-   `<unit>/REVIEW.md` (for example, `Follow \`bot/REVIEW.md\`` with Reference `bot/REVIEW.md`). When updating an
-   existing human-authored `REVIEW.md`, show a diff before writing over it.
+   `REVIEW-MD.md` in this skill folder and follow it.
 4. Only when the owner said yes to the review gate: read `GATE.md` in this skill folder and follow it.
 
 Writing rules for the profile:
@@ -132,13 +131,15 @@ Writing rules for the profile:
 Check the written skill, and fix what fails:
 
 1. Run the bundled verification script from the repository root:
-   `sh <this setup skill folder>/scripts/verify-profile.sh <skill folder> [REVIEW.md ...]`
-   Pass any `REVIEW.md` files you wrote or updated as trailing arguments. It checks mechanically that no `setup:`
-   markers remain, every required `REPO.md` heading exists, every backticked path or glob in the four profile files
-   (and any passed `REVIEW.md` files) matches a tracked file (`git ls-files -- ':(glob)<pattern>'`), every
-   "Checklists" row has an existing reference or "none", every "See `<name>`" has its `### <name>` subsection under
-   "Deep checklists", every "Entry points" line names a tracked file, `REPO.md` stays within its size budget, and
-   `SECURITY.md` paths do not trigger on nearly every recent commit. Fix every error it reports and review any warning.
+   `sh <this setup skill folder>/scripts/verify-profile.sh <skill folder>`
+   It discovers all non-ignored `REVIEW.md` files automatically and checks mechanically that no `<!-- setup:` markers
+   remain, every required `REPO.md` heading exists, `Architecture lens:` points to `DESIGN.md` or a tracked design
+   `SKILL.md`, every "Checklists" row has an existing backticked reference or `none` (and never points to `REVIEW.md`),
+   every "See `<name>`" has its `### <name>` subsection under "Deep checklists", backticked paths resolve against
+   tracked files (`git ls-files -- ':(glob)<pattern>'`), every "Entry points" line names a tracked file, `REPO.md` and
+   `REVIEW.md` files stay within size budgets, `SECURITY.md` paths do not trigger on nearly every recent commit, and
+   `.github/CODEOWNERS` covers the skill folder and every `REVIEW.md` when the review gate is installed. Fix every
+   error it reports and review any warning.
 2. Check that every command named in "Checks" runs, or shows in the repository's task runner, its `--help` or a tracked
    command table.
 3. Read each profile file once more with one test per sentence: could this stand unchanged in another repository's
@@ -158,7 +159,8 @@ skill on it in PR mode, read-only, and post nothing. Compare the report with wha
 
 Say, in this order:
 
-- the skill folder and the files in it, plus any `REVIEW.md` files authored or updated;
+- the skill folder and the files in it, plus any `REVIEW.md` files authored or updated (note that newly created
+  `REVIEW.md` files apply immediately in diff mode and take effect in PR mode once merged to the default branch);
 - what the profile holds, as counts: checklist rows, deep checklists, `REVIEW.md` files (when used), entry points,
   tenets, one-way doors, security paths;
 - each item explicitly skipped by the owner (or, in a non-blocking ask tool, any question still awaiting an answer,
@@ -186,5 +188,4 @@ The skill folder already holds a profile. The engine moves forward and the profi
    longer matches a file, an area with no row, a new entry point, a rule the history added, a section a newer template
    has and the installed file lacks. Hand-written tenets, human-authored `REVIEW.md` rules and owner's answers stay
    unless the evidence contradicts them; then ask.
-5. Show the proposed edits as one diff per file. Apply them on a yes. Then run "5. Verify" (passing any updated
-   `REVIEW.md` files) and "6. Hand over".
+5. Show the proposed edits as one diff per file. Apply them on a yes. Then run "5. Verify" and "6. Hand over".

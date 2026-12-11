@@ -51,9 +51,8 @@ a stored format, an authorization rule, an install or migration path, a public A
 Add one row per language for its own correctness and idiom rules, pointing at the repository's conventions page.
 Keep the last row. Target 8 to 15 high-signal rows; keep each Verify cell to 1 to 3 concrete clauses. An area whose
 list runs past one cell says "See <name>" and gets a subsection under "Deep checklists". When a unit keeps its
-folder-scoped rules in `<unit>/REVIEW.md`, do not duplicate those bullets here: keep cross-folder rows here and point
-the unit's row to `<unit>/REVIEW.md` (the engine loads ancestor `REVIEW.md` files automatically from the default
-branch). -->
+folder-scoped rules in `<unit>/REVIEW.md`, leave that unit out of this table (see `REVIEW-MD.md`): Phase 1 loads
+ancestor `REVIEW.md` files automatically, and no Reference cell may point to a `REVIEW.md`. -->
 
 | Area and paths | Verify | Reference |
 |---|---|---|
@@ -103,8 +102,11 @@ wrong without reading the decision that made it, and praise.
 
 <!-- setup: Where a finder reads before it judges. One line each, only those that exist: the map of folders or
 modules; the architecture page; the decision records and their folder; the conventions and lessons pages per
-language; any root or subfolder `REVIEW.md` files; the design skill for the architecture lens, when the repository
-has one. -->
+language. Do not list `REVIEW.md` files here: the engine discovers them automatically. Keep the `Architecture lens:`
+line below. Leave it as `DESIGN.md` unless the repository has a dedicated module-design skill (`.../SKILL.md` with
+`name:` frontmatter) that the owner confirmed in step 3; never point it to a general README. -->
+
+Architecture lens: `DESIGN.md`
 
 ## Merge policy
 

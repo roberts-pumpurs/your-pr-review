@@ -1,7 +1,7 @@
 # Architecture rubric
 
-Default rubric for the Architecture lens when the repository's `REPO.md` names no design skill of its own. Judge
-whether the change leaves the modules it touches **deeper**, **unchanged**, or **shallower**.
+Rubric for the Architecture lens. Judge whether the change leaves the modules it touches **deeper**, **unchanged**, or
+**shallower**.
 
 ## Vocabulary
 
