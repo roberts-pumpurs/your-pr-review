@@ -9,11 +9,11 @@ and `<login>` are the names Phase 0 resolved.
 - **PR mode**: compare `<login>` from Phase 0 with the PR's `author.login`. When they match, take the **self-review
   route**. Otherwise take the **reviewer route**.
 
-On your own non-draft PR, running this skill is the developer's yes for the fixes, the thread posts and the self-review
-on that PR. When the PR is a draft (`isDraft: true`) and the skill ran automatically rather than on the developer's
-explicit request, stop after the report and use the ask tool (`HARNESS.md`) before editing code, pushing, or posting a
-self-review. When the developer asked to see a post first, show it and wait. On a colleague's PR every post needs a
-yes.
+On your own PR, running this skill is the developer's yes for the fixes, the thread posts and the self-review on that
+PR, including a draft PR being reviewed before moving to ready for review. Only when the PR is an unfinished WIP draft
+and the skill ran unprompted without a ready-for-review goal, stop after the report and use the ask tool (`HARNESS.md`)
+before editing code, pushing, or posting a self-review. When the developer asked to see a post first, show it and wait.
+On a colleague's PR every post needs a yes.
 
 Every review and thread reply this skill posts says who wrote it, in its first lines:
 `Posted by <model> in <harness> on behalf of @<login>.` A person reading the PR then tells an agent's words from the

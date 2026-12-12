@@ -114,6 +114,12 @@ question clearly instead of reporting handover complete, and apply the answers w
 3. Only when the owner chose the `REVIEW.md` layout (or asked to update existing `REVIEW.md` files): read
    `REVIEW-MD.md` in this skill folder and follow it.
 4. Only when the owner said yes to the review gate: read `GATE.md` in this skill folder and follow it.
+5. Update the repository's existing root agent instruction file(s) (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
+   `.github/copilot-instructions.md`). Resolve symlinks first so a symlinked pair (such as `CLAUDE.md -> AGENTS.md`)
+   is edited once through its real target. In each real file that exists and does not already name
+   `<project>-code-review`, add one concise line in the appropriate section:
+   `Run \`<project>-code-review\` on every pull request you open; a pull request must pass it before moving from draft to ready for review.`
+   If none of those files exists at the repository root, do not create one unasked; note it in step 6.
 
 Writing rules for the profile:
 
@@ -159,8 +165,9 @@ skill on it in PR mode, read-only, and post nothing. Compare the report with wha
 
 Say, in this order:
 
-- the skill folder and the files in it, plus any `REVIEW.md` files authored or updated (note that newly created
-  `REVIEW.md` files apply immediately in diff mode and take effect in PR mode once merged to the default branch);
+- the skill folder and the files in it, any `REVIEW.md` files authored or updated (note that newly created `REVIEW.md`
+  files apply immediately in diff mode and take effect in PR mode once merged to the default branch), and each root
+  agent instruction file updated in step 4 (or a note when none existed);
 - what the profile holds, as counts: checklist rows, deep checklists, `REVIEW.md` files (when used), entry points,
   tenets, one-way doors, security paths;
 - each item explicitly skipped by the owner (or, in a non-blocking ask tool, any question still awaiting an answer,
@@ -168,9 +175,8 @@ Say, in this order:
 - with the review gate installed, the two steps `GATE.md` leaves to the owner;
 - how to run it: the skill's name with a PR number, a path, or nothing.
 
-Then offer two things, and do each only on a yes: one line in the repository's `AGENTS.md` or `CLAUDE.md` that sends
-an agent to the skill after it opens a pull request; and a commit of the skill folder (and any authored or updated
-`REVIEW.md` files) on a new branch.
+Then offer a commit of the skill folder (plus any authored or updated `REVIEW.md` files and updated root agent
+instruction files) on a new branch, and do it only on a yes.
 
 ## Refresh
 
@@ -187,5 +193,7 @@ The skill folder already holds a profile. The engine moves forward and the profi
    compare the evidence with the installed text. Propose an edit only for what the evidence shows: a path that no
    longer matches a file, an area with no row, a new entry point, a rule the history added, a section a newer template
    has and the installed file lacks. Hand-written tenets, human-authored `REVIEW.md` rules and owner's answers stay
-   unless the evidence contradicts them; then ask.
+   unless the evidence contradicts them; then ask. Also check the repository's existing root agent instruction file(s)
+   (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, deduplicating symlinks) and propose adding
+   the one-line `<project>-code-review` draft-to-ready requirement if missing.
 5. Show the proposed edits as one diff per file. Apply them on a yes. Then run "5. Verify" and "6. Hand over".
