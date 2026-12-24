@@ -45,8 +45,9 @@ past; a question in the tool reaches the developer as a prompt.
   read-only instructions, and confirm `git status` stays clean after read-only phases when reviewing untrusted PRs.
 - "A different model" or "a peer-tier model from another vendor" uses the tool's `model` argument, where it has one.
   Without one, the subagent runs on your model: go on.
-- A subagent knows only its prompt. Give it every file, path and rule its step names, verbatim where the step says
-  verbatim.
+- Start each subagent with only its brief, so it inherits no earlier review: in Codex set `fork_turns="none"` on
+  `spawn_agent`, and in Claude Code use any agent type but `fork`. Give it every file, path and rule its step names,
+  verbatim where the step says verbatim.
 - **Fallback.** No subagent tool: do each subagent's work yourself, one after another, and keep each result
   separate. For the falsifier, judge from the numbered list and the code alone, and set your earlier notes aside.
 

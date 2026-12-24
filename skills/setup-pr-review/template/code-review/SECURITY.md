@@ -10,15 +10,18 @@ and what they gain.
 
 ## Paths that add this finder
 
-<!-- setup: One list of globs, each matching a tracked file: CI workflows and the scripts they run; release, signing
-and packaging; install and update scripts; authentication, authorization, session and permission code; anything
-that reads a secret; code that runs a shell or a subprocess with outside input; parsers of untrusted input;
-CODEOWNERS and the branch rules. Name the files that hold the rule, not their whole folder: a glob most pull
-requests touch adds this finder to every review. Target under 15 specific globs, and check with `verify-profile.sh`
-that they trigger on a minority of recent PRs unless the whole repository is security-critical. Keep the two closing
-items. -->
+<!-- setup: One list of globs, each matching a tracked file: CI workflows and the scripts they run; release, signing and
+packaging; install and update scripts; authentication, authorization, session and permission code; anything that reads a
+secret; code that runs a shell or a subprocess with outside input; parsers of untrusted input; CODEOWNERS and the branch
+rules. For each rule about who may do what, follow one real request from its entry point to the answer, and list every
+file on the way that can change the answer: the file with the rule's name is rarely the only one. Name files, not their
+whole folder: a glob most pull requests touch adds this finder to every review. Target under 15 specific globs, and
+check with `verify-profile.sh` that they trigger on a minority of recent PRs unless the whole repository is
+security-critical. Keep the two closing items. -->
 
-This skill's own folder, any `REVIEW.md` file, and any dependency change (a manifest, a lockfile, a pinned action).
+This skill's own folder, the folders of the two architecture skills `REPO.md`'s "References" names, any `REVIEW.md`
+file, and any dependency change: one added, removed or moved to another version, or a pinned action. A version bump of
+this repository's own packages is not one.
 
 ## What to trace
 

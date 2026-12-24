@@ -17,7 +17,9 @@ local edits apply immediately. Putting unit-scoped rules in `<unit>/REVIEW.md` g
   rules that do not belong in root `REVIEW.md`).
 - **In `REPO.md`**: `Checks` (including `Generated`), `Units`, `Boundaries` (cross-folder seams), cross-folder
   `Checklists` (globs spanning folders and language rows), `Entry points`, `Critical here`, `Useful findings`,
-  `References` (including `Architecture lens:`) and `Merge policy`.
+  `References` (including `Architecture lens:` and `Architecture scan:`) and `Merge policy`.
+- **In the design skill's `CODEBASE.md`**: how modules are built, where code goes, patterns, owners, seams and accepted
+  shapes. A unit's own invariants stay in its `REVIEW.md`.
 - **Never duplicate and never add pointer rows.** Do not copy `<unit>/REVIEW.md` bullets into `REPO.md`'s "Checklists"
   or "Deep checklists", do not add `Follow <unit>/REVIEW.md` pointer rows to "Checklists", and do not list `REVIEW.md`
   files under `## References`. Phase 1 discovers root and parent-folder `REVIEW.md` files automatically and delivers

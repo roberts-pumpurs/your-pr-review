@@ -1,0 +1,56 @@
+---
+name: PROJECT-codebase-design
+description: PROJECT's design map and the vocabulary for deep modules. Use when deciding where new code goes, which existing pattern to copy or which module owns a rule, when designing or changing a module's interface or seam, and when another skill needs the design vocabulary.
+---
+
+# Codebase design
+
+Design **deep modules**: much behavior behind a small interface, at a clean seam, tested through that interface.
+
+`CODEBASE.md` in this skill folder is the repository's design map: how its modules are built, where each kind of code
+goes, which patterns to copy, who owns what, which seams are real and which odd shapes are accepted. Read it now. It
+decides between two designs this page allows.
+
+## Vocabulary
+
+Use these words exactly.
+
+- **Module.** Anything with an interface and an implementation, at any size: a function, a file, a package, a service.
+- **Interface.** Everything a caller must know to use the module correctly: signatures, invariants, ordering, error
+  modes, required configuration, performance, and wire or command-line contracts.
+- **Implementation.** The code behind the interface.
+- **Depth.** The behavior a caller or a test gets per unit of interface it must learn. A **deep** module puts much
+  behavior behind a small interface. A **shallow** one has an interface nearly as complex as its implementation. A
+  ratio of line counts does not measure it.
+- **Seam.** A place where behavior can change without an edit in that place. A module's interface lives at one.
+- **Adapter.** A concrete thing that satisfies the interface at a seam.
+- **Leverage.** What callers get from depth: one implementation pays back at every call site and in every test.
+- **Locality.** What maintainers get from depth: a change, a bug and its fix stay in one place.
+
+## Principles
+
+- **The deletion test.** Imagine the module deleted. If the complexity vanishes, the module was a pass-through. If it
+  reappears in every caller, the module earns its place.
+- **One adapter is a hypothetical seam. Two adapters are a real one.** Add a trait, an interface, a factory or a port
+  when something varies across it. A test's stand-in counts as the second adapter.
+- **The interface is where tests cross.** Callers and tests use the same one. A test that has to reach past it says the
+  module has the wrong shape.
+- **Depth is read at the interface.** Small private parts inside a deep module are fine, and so are seams its own tests
+  use. Keep both out of the interface.
+- **Accept dependencies, return results.** Take the clock, the reader and the client as arguments. Compute a value and
+  let the caller perform the effect.
+- **Types over bare values.** Give a state its own type where a map, a magic string or a set of nullable fields would
+  let an invalid one exist.
+- **One owner.** A rule, a format or an effect lives in one module. A second copy needs a reason in "Accepted shapes".
+
+## Designing
+
+1. Find the kind of code in "Where things go" and open the example it names. A new shape beside an existing pattern
+   needs a reason the pattern cannot meet.
+2. Check "Owners" for each rule, format and effect the code needs, and call the owner.
+3. Shape the interface: fewer entry points, simpler arguments, more hidden inside.
+4. To merge shallow modules, read [DEEPENING.md](DEEPENING.md): what each kind of dependency means for the seam and the
+   tests.
+5. When the interface is hard to change later, read [DESIGN-IT-TWICE.md](DESIGN-IT-TWICE.md) and compare several.
+
+A change that moves an owner, adds a seam or replaces a pattern updates `CODEBASE.md` in the same pull request.
