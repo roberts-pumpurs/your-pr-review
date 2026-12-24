@@ -39,6 +39,9 @@ Use these words exactly.
   use. Keep both out of the interface.
 - **Accept dependencies, return results.** Take the clock, the reader and the client as arguments. Compute a value and
   let the caller perform the effect.
+- **Dependencies point one way.** In a **cycle**, each module can be understood, tested and changed only with all the
+  others. Break one by moving what both sides need into the module that owns it, or by merging modules that are really
+  one. An interface added only to hide the cycle leaves it in place.
 - **Types over bare values.** Give a state its own type where a map, a magic string or a set of nullable fields would
   let an invalid one exist.
 - **One owner.** A rule, a format or an effect lives in one module. A second copy needs a reason in "Accepted shapes".

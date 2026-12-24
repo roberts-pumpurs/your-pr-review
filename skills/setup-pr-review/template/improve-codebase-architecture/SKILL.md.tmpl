@@ -6,8 +6,8 @@ disable-model-invocation: true
 
 # Improve the codebase's architecture
 
-Find **deepening** candidates: refactors that turn shallow modules into deep ones, so that the next change and the next
-test have one place to go.
+Find **deepening** candidates: refactors that turn shallow modules into deep ones, or untangle modules that depend on
+each other, so that the next change and the next test have one place to go.
 
 Read these first, before any code. Both are in the [PROJECT-codebase-design](../PROJECT-codebase-design/SKILL.md) skill:
 
@@ -44,13 +44,18 @@ clean context to walk it, with both design files in its brief. Follow what makes
 - pure functions pulled out only for tests, while the bugs hide in how they are called;
 - knowledge that leaks across a seam: an outside name past the place "Seams" gives it, a wire field read by hand on both
   sides;
+- a dependency cycle between modules, or an import that points against the direction "Modules" gives;
 - an effect or a rule used outside the module "Owners" names, or one with no owner at all;
 - one fact with two homes that a check or a convention keeps equal;
 - an allow list or an ignore file whose entries gather around one module;
 - a part that only an end-to-end or a manual test can reach, because no interface lets a smaller test in.
 
+To find a cycle, follow the imports out from each module in scope until they end or come back. Read them from the import
+statements. A cycle the language allows inside one module, or one made only of type imports, is not a suspect.
+
 Apply the deletion test to each suspect. A candidate is one where complexity concentrates behind the new interface. One
-where it only moves is not.
+where it only moves is not. A cycle or an import in the wrong direction needs no deletion test: it is a candidate when
+the change removes it and closes no other.
 
 **Leave out** what a check already decides, what the repository's own pages list as known and not yet done, and what
 "Accepted shapes" or a decision record rules out. When the friction is real enough to reopen a decision, name the
@@ -64,13 +69,14 @@ Each candidate has:
 - **Problem**: how the present shape causes friction, in one or two sentences
 - **Solution**: what moves behind which interface, in plain words, and the pattern in `CODEBASE.md` it follows
 - **Benefits**: what callers no longer need to know, and which tests get simpler
-- **Deletion test**: its result, with the file:line that shows it
+- **Deletion test**: its result, with the file:line that shows it. For a cycle or an import in the wrong direction, the
+  chain of imports instead, with the file:line of each, and the one that goes
 - **Tests today**: the tests that cross the module's interface now, or "none"
 - **Strength**: one of the three words below, exactly
 
 | Strength | When |
 |---|---|
-| `Strong` | the deletion test concentrates complexity, two or more real callers gain, and one commit can hold the change with no behavior changed |
+| `Strong` | the deletion test concentrates complexity, or the change removes a cycle or an import in the wrong direction; two or more real callers or modules gain; and one commit can hold the change with no behavior changed |
 | `Worth exploring` | the friction is real, and one of the three conditions above fails or is unproven |
 | `Speculative` | the benefit depends on a change nobody has asked for, or a decision record stands against it |
 
