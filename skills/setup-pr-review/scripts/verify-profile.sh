@@ -1,5 +1,6 @@
 #!/bin/sh
-# Verify an installed <project>-code-review skill folder (and any repository REVIEW.md files) against its git repo.
+# Verify an installed <project>-code-review skill folder, the two architecture skills its REPO.md names, and any
+# repository REVIEW.md files against their git repo.
 # Usage: sh verify-profile.sh <skill-folder>
 # Exits 0 when all hard checks pass (warnings print to stdout), 1 when any hard check fails.
 set -eu
@@ -38,7 +39,7 @@ warn() {
 }
 
 # 1. Required files and configured frontmatter.
-for f in SKILL.md POST.md HARNESS.md DESIGN.md REPO.md PRODUCT.md SECURITY.md RISK-CHECKS.md; do
+for f in SKILL.md FOLLOW-UP.md POST.md HARNESS.md REPO.md PRODUCT.md SECURITY.md RISK-CHECKS.md; do
   [ -f "$skill_dir/$f" ] || fail "missing required file: $skill_dir/$f"
 done
 
@@ -67,42 +68,80 @@ if [ -f "$repo_md" ]; then
   done
 fi
 
-# 4. Architecture lens line under REPO.md ## References.
-if [ -f "$repo_md" ]; then
-  awk '
+# 4. The Architecture lens and Architecture scan lines under REPO.md ## References. Each names a SKILL.md in this
+#    repository; the scan may be `none`. These skills decide what a review looks for, so section 10 protects them too.
+: > "$work/design_skills.txt"
+in_repo() {
+  [ -f "$root/$1" ] && [ -n "$(git -C "$root" ls-files --cached --others --exclude-standard -- "$1")" ]
+}
+# Prints the skill's path when the line is right.
+design_skill() {
+  label=$1
+  awk -v label="$label" '
     /^## / { sec = substr($0, 4); next }
-    sec == "References" && /^(-[[:space:]]*)?Architecture lens:/ {
-      printf "%d\t%s\n", NR, $0
-    }' "$repo_md" > "$work/arch_lens.tsv"
-  lens_count=$(wc -l < "$work/arch_lens.tsv" | tr -d ' ')
-  if [ "$lens_count" -eq 0 ]; then
-    fail "REPO.md References missing required line: Architecture lens: \`DESIGN.md\`"
-  elif [ "$lens_count" -gt 1 ]; then
-    fail "REPO.md References has $lens_count Architecture lens lines (expected exactly 1)"
+    sec == "References" {
+      line = $0
+      sub(/^-[[:space:]]*/, "", line)
+      if (index(line, label ":") != 1) next
+      line = substr(line, length(label) + 2)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", line)
+      if (line !~ /^`[^`]+`$/) line = "``"
+      printf "%d\t%s\n", NR, substr(line, 2, length(line) - 2)
+    }' "$repo_md" > "$work/design_line.tsv"
+  count=$(wc -l < "$work/design_line.tsv" | tr -d ' ')
+  if [ "$count" -ne 1 ]; then
+    fail "REPO.md References has $count '$label:' lines (expected exactly 1, naming a skill's SKILL.md)"
+    return 0
+  fi
+  IFS="$(printf '\t')" read -r lineno val < "$work/design_line.tsv"
+  if [ "$label" = "Architecture scan" ] && [ "$val" = none ]; then
+    return 0
+  fi
+  case "$val" in
+    */SKILL.md) ;;
+    *) fail "REPO.md:$lineno $label must be a backticked path ending in /SKILL.md (got: $val)"; return 0 ;;
+  esac
+  if ! in_repo "$val"; then
+    fail "REPO.md:$lineno $label names no file of this repository: $val"
+  elif ! head -n 20 "$root/$val" | grep -qE '^name:[[:space:]]*[^[:space:]]'; then
+    fail "REPO.md:$lineno $label skill lacks frontmatter name: $val"
+  elif [ "$label" = "Architecture scan" ] && ! grep -qx '## Called by a review' "$root/$val"; then
+    fail "REPO.md:$lineno $label skill has no '## Called by a review' section: $val"
   else
-    IFS="$(printf '\t')" read -r lens_line lens_text < "$work/arch_lens.tsv"
-    lens_val=$(printf '%s\n' "$lens_text" | awk '
-      /^(-[[:space:]]*)?Architecture lens:[[:space:]]*`[^`]+`[[:space:]]*$/ {
-        sub(/^(-[[:space:]]*)?Architecture lens:[[:space:]]*`/, "")
-        sub(/`[[:space:]]*$/, "")
-        print
-      }')
-    if [ -z "$lens_val" ]; then
-      fail "REPO.md:$lens_line Architecture lens line must be \`Architecture lens: \`DESIGN.md\`\` or a backticked SKILL.md path"
-    elif [ "$lens_val" != "DESIGN.md" ]; then
-      case "$lens_val" in
-        */SKILL.md)
-          if [ -z "$(git -C "$root" ls-files -- "$lens_val" | head -n 1 || true)" ] || [ ! -f "$root/$lens_val" ]; then
-            fail "REPO.md:$lens_line Architecture lens path is not a tracked file: $lens_val"
-          elif ! head -n 20 "$root/$lens_val" | grep -qE '^name:[[:space:]]*[^[:space:]]'; then
-            fail "REPO.md:$lens_line Architecture lens skill lacks frontmatter name: $lens_val"
-          fi
-          ;;
-        *)
-          fail "REPO.md:$lens_line Architecture lens must be DESIGN.md or a tracked path ending in /SKILL.md (got: $lens_val)"
-          ;;
-      esac
-    fi
+    dirname "$val" >> "$work/design_skills.txt"
+  fi
+}
+codebase_md=''
+if [ -f "$repo_md" ]; then
+  design_skill "Architecture lens"
+  lens_dir=$(cat "$work/design_skills.txt")
+  design_skill "Architecture scan"
+  # An owner may keep a design skill of their own, with no CODEBASE.md. The one setup installs links to it.
+  if [ -n "$lens_dir" ] && { [ -f "$root/$lens_dir/CODEBASE.md" ] || grep -q 'CODEBASE\.md' "$root/$lens_dir/SKILL.md"; }; then
+    codebase_md="$root/$lens_dir/CODEBASE.md"
+  fi
+fi
+
+# 4b. The architecture skills hold no placeholder, setup comment or link to a file that is not there, and CODEBASE.md
+#     has its headings.
+while IFS= read -r dir; do
+  grep -rnE '<!--[[:space:]]*setup:|PROJECT-|(^|[^A-Z])PROJECT([^A-Z]|$)' "$root/$dir" > "$work/left.txt" 2>/dev/null || true
+  while IFS= read -r line; do
+    fail "placeholder or setup marker left behind: ${line#"$root"/}"
+  done < "$work/left.txt"
+  grep -oE '\]\([^)#:]+\.md\)' "$root/$dir/SKILL.md" | sed 's/^](//; s/)$//' | sort -u > "$work/links.txt" || true
+  while IFS= read -r link; do
+    [ -f "$root/$dir/$link" ] || fail "$dir/SKILL.md links to a missing file: $link"
+  done < "$work/links.txt"
+done < "$work/design_skills.txt"
+if [ -n "$codebase_md" ]; then
+  if [ ! -f "$codebase_md" ]; then
+    fail "missing required file: ${codebase_md#"$root"/}"
+    codebase_md=''
+  else
+    for h in "Modules" "Where things go" "Patterns" "Owners" "Seams" "Test stand-ins" "Accepted shapes" "Words"; do
+      grep -qx "## $h" "$codebase_md" || fail "CODEBASE.md missing required heading: ## $h"
+    done
   fi
 fi
 
@@ -198,14 +237,14 @@ extract_paths_typed() {
         if (had_lead_slash && tok ~ /^\/[^\/]+$/ && tok !~ /\./) continue
         sub(/^\//, "", tok)
         if (tok == "" || tok == "*") continue
-        if (tok ~ /^(SKILL|POST|HARNESS|DESIGN|REPO|PRODUCT|SECURITY|RISK-CHECKS)\.md$/) continue
+        if (tok ~ /^(SKILL|FOLLOW-UP|POST|HARNESS|CODEBASE|DEEPENING|DESIGN-IT-TWICE|HTML-REPORT|REPO|PRODUCT|SECURITY|RISK-CHECKS)\.md$/) continue
         if (tok ~ /\//) {
           first = tok
           sub(/\/.*$/, "", first)
           if (mode == "prose") {
             if (!(first in top) && first != "*" && first != "**") continue
           } else if (mode == "semi") {
-            if (had_lead_slash && !(first in top) && tok !~ /\.[A-Za-z0-9]{1,6}$/ && tok !~ /\/$/ && tok !~ /\*/) continue
+            if (had_lead_slash && !(first in top) && tok !~ /\.[A-Za-z0-9]+$/ && tok !~ /\/$/ && tok !~ /\*/) continue
           }
           printf "%d\t%s\n", lineno, tok
           continue
@@ -243,6 +282,8 @@ extract_paths_typed() {
         } else {
           emit_tokens($0, "prose", NR)
         }
+      } else if (kind == "CODEBASE") {
+        emit_tokens($0, (sec == "Where things go" ? "strict" : "prose"), NR)
       } else if (kind == "REVIEW") {
         if (sec == "Skip") {
           emit_tokens($0, "strict", NR)
@@ -268,9 +309,9 @@ check_extracted_paths() {
   while IFS="$(printf '\t')" read -r lineno pat; do
     match=$(git -C "$root" ls-files -- ":(glob)$pat" | head -n 1 || true)
     if [ -z "$match" ]; then
-      # Accept newly created root or subfolder REVIEW.md files that exist on disk before git add.
+      # Accept newly created REVIEW.md and SKILL.md files that exist on disk before git add.
       case "$pat" in
-        REVIEW.md|*/REVIEW.md)
+        REVIEW.md|*/REVIEW.md|*/SKILL.md)
           if [ -f "$root/$pat" ]; then
             continue
           fi
@@ -288,6 +329,7 @@ check_extracted_paths() {
 }
 
 [ -f "$skill_dir/REPO.md" ] && check_extracted_paths "$skill_dir/REPO.md" "REPO.md" "REPO" 1
+[ -n "$codebase_md" ] && check_extracted_paths "$codebase_md" "CODEBASE.md" "CODEBASE" 1
 [ -f "$skill_dir/PRODUCT.md" ] && check_extracted_paths "$skill_dir/PRODUCT.md" "PRODUCT.md" "PROSE" 1
 [ -f "$skill_dir/SECURITY.md" ] && check_extracted_paths "$skill_dir/SECURITY.md" "SECURITY.md" "SECURITY" 0
 [ -f "$skill_dir/RISK-CHECKS.md" ] && check_extracted_paths "$skill_dir/RISK-CHECKS.md" "RISK-CHECKS.md" "PROSE" 1
@@ -336,6 +378,13 @@ if [ -f "$repo_md" ]; then
   fi
 fi
 
+if [ -n "$codebase_md" ]; then
+  codebase_lines=$(wc -l < "$codebase_md" | tr -d ' ')
+  if [ "$codebase_lines" -gt 150 ]; then
+    warn "CODEBASE.md is $codebase_lines lines (target <= 150; every group finder receives it verbatim)"
+  fi
+fi
+
 # 9. SECURITY.md glob budget and trigger rate on recent commits (warnings).
 sec_md="$skill_dir/SECURITY.md"
 if [ -f "$sec_md" ]; then
@@ -375,7 +424,8 @@ if [ -f "$sec_md" ]; then
   fi
 fi
 
-# 10. When the review gate is installed, verify .github/CODEOWNERS covers the skill folder and every REVIEW.md.
+# 10. When the review gate is installed, verify .github/CODEOWNERS covers the skill folder, the lens and scan skills,
+#     and every REVIEW.md.
 if [ -f "$root/.github/workflows/review-gate.yml" ] || [ -f "$root/.github/scripts/review-gate.sh" ]; then
   codeowners="$root/.github/CODEOWNERS"
   if [ ! -r "$codeowners" ]; then
@@ -384,6 +434,8 @@ if [ -f "$root/.github/workflows/review-gate.yml" ] || [ -f "$root/.github/scrip
     : > "$work/protected_paths.txt"
     [ -n "$rel_skill" ] && printf '%s/SKILL.md\n' "$rel_skill" >> "$work/protected_paths.txt"
     cat "$work/review_mds.txt" >> "$work/protected_paths.txt"
+    sed 's|$|/SKILL.md|' "$work/design_skills.txt" >> "$work/protected_paths.txt"
+    [ -z "$codebase_md" ] || printf '%s\n' "${codebase_md#"$root"/}" >> "$work/protected_paths.txt"
 
     awk -v owners="$codeowners" '
       BEGIN {

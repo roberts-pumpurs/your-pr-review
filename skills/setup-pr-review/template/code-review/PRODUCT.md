@@ -13,11 +13,11 @@ developer asks." -->
 
 ## Tenets
 
-<!-- setup: The choices that make this product itself, each one a rule a change can break. Five to ten, in the
-owner's words where the docs have them. A tenet has two sentences: the rule, then what goes wrong for a user when a
-change breaks it. Sources: design docs, decision records, the README's claims, what maintainers push back on in past
-reviews. The owner confirms every tenet; one the owner has not confirmed is marked so in the handover. A tenet any product could claim ("be reliable",
-"be fast") is cut. -->
+<!-- setup: The choices that make this product itself, each one a rule a change can break. Five to ten, in the owner's
+words where the docs have them. A tenet has two sentences: the rule, then what goes wrong for a user when a change
+breaks it. Sources: design docs, decision records, the README's claims, what maintainers push back on in past reviews.
+The owner confirms every tenet; one the owner has not confirmed is marked so in the handover. A tenet any product could
+claim ("be reliable", "be fast") is cut. -->
 
 ## Questions
 

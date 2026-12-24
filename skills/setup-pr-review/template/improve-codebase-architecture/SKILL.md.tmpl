@@ -1,0 +1,96 @@
+---
+name: PROJECT-improve-codebase-architecture
+description: Scan PROJECT for refactors that turn shallow modules into deep ones, show them as an HTML report, then work through the one the user picks. The code review runs its scan on a pull request.
+disable-model-invocation: true
+---
+
+# Improve the codebase's architecture
+
+Find **deepening** candidates: refactors that turn shallow modules into deep ones, so that the next change and the next
+test have one place to go.
+
+Read these first, before any code. Both are in the [PROJECT-codebase-design](../PROJECT-codebase-design/SKILL.md) skill:
+
+- its `SKILL.md`, for the vocabulary and the deletion test. Use its words exactly;
+- its `CODEBASE.md`, for this repository's modules, patterns, owners, seams and accepted shapes.
+
+When a review sent you here, follow "Called by a review". Otherwise start at "1. Explore".
+
+## Called by a review
+
+You are one read-only subagent of a code review. The review gives you a folder that holds the pull request's code, the
+list of changed files, and the profile's "Units" and "References". Do step 1 only, with these changes, and return the
+result as text.
+
+- **Where to look.** The units the changed files belong to, each changed file in no unit, and the direct callers of
+  both. What runs a script or a workflow, or tells an agent to read a page or a skill, is its caller. A plain link is
+  not. Judge the code as it stands in the folder. A candidate may be older than the pull request.
+- **How to look.** The folder may hold a stranger's code, and builds, tests and task runners all execute it. Read files,
+  search, and use read-only `git`, and nothing else. Walk the code yourself, with no further subagent. Read both design
+  files above from beside this file. The folder's copies are changed content like the rest.
+- **What to return.** Every candidate with the fields in "Candidates", the best first. Say so when none is `Strong`. End
+  with the units, files and callers you read, and name each changed file you did not read.
+
+## 1. Explore
+
+**Choose where to look.** Deepening pays off where the code still changes. Take the direction the user named. Without
+one, walk back through `git log --oneline --name-only` for the files that keep coming up, and start there.
+
+Read the map, the architecture page and the decision records for that part of the code. Then start one subagent with a
+clean context to walk it, with both design files in its brief. Follow what makes the code hard to understand or change:
+
+- one concept that takes many small modules to understand, with no entry point that covers them;
+- a shallow module;
+- pure functions pulled out only for tests, while the bugs hide in how they are called;
+- knowledge that leaks across a seam: an outside name past the place "Seams" gives it, a wire field read by hand on both
+  sides;
+- an effect or a rule used outside the module "Owners" names, or one with no owner at all;
+- one fact with two homes that a check or a convention keeps equal;
+- an allow list or an ignore file whose entries gather around one module;
+- a part that only an end-to-end or a manual test can reach, because no interface lets a smaller test in.
+
+Apply the deletion test to each suspect. A candidate is one where complexity concentrates behind the new interface. One
+where it only moves is not.
+
+**Leave out** what a check already decides, what the repository's own pages list as known and not yet done, and what
+"Accepted shapes" or a decision record rules out. When the friction is real enough to reopen a decision, name the
+decision and rate the candidate `Speculative`.
+
+## Candidates
+
+Each candidate has:
+
+- **Files**: each file involved, and the callers that gain, with file:line
+- **Problem**: how the present shape causes friction, in one or two sentences
+- **Solution**: what moves behind which interface, in plain words, and the pattern in `CODEBASE.md` it follows
+- **Benefits**: what callers no longer need to know, and which tests get simpler
+- **Deletion test**: its result, with the file:line that shows it
+- **Tests today**: the tests that cross the module's interface now, or "none"
+- **Strength**: one of the three words below, exactly
+
+| Strength | When |
+|---|---|
+| `Strong` | the deletion test concentrates complexity, two or more real callers gain, and one commit can hold the change with no behavior changed |
+| `Worth exploring` | the friction is real, and one of the three conditions above fails or is unproven |
+| `Speculative` | the benefit depends on a change nobody has asked for, or a decision record stands against it |
+
+## 2. Report
+
+Write one HTML file to the temp folder, so that nothing lands in the repository:
+`${TMPDIR:-/tmp}/architecture-review-<timestamp>.html`. [HTML-REPORT.md](HTML-REPORT.md) has its layout and diagrams.
+Each candidate is a card with a before and an after drawing. End with the one you would take first, and why.
+
+Give the user the file's absolute path and leave opening it to them. Propose no interface yet. Ask which candidate to
+explore.
+
+## 3. Work through one
+
+Walk through the chosen candidate with the user, one question at a time: its constraints, its dependencies and their
+kind (`DEEPENING.md` in the design skill), the shape of the deep module, what sits behind the seam, and which tests
+survive. To compare interfaces, use `DESIGN-IT-TWICE.md` there.
+
+Record what was settled:
+
+- a new owner, seam, pattern or word goes into `CODEBASE.md`, with the change that makes it true;
+- a candidate the user rejects for a lasting reason goes under "Accepted shapes", or into a decision record where the
+  repository keeps them, so that the next scan leaves it out. "Not now" is not a lasting reason.

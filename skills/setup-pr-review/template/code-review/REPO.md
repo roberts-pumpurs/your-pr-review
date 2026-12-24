@@ -16,11 +16,14 @@ history and the owner's answers. Edit it by hand when the repository changes, or
 2. "Generated:" the paths a build or a tool writes, as globs: lockfiles, generated code and docs, snapshots, vendored
    trees. Their lines are left out of the diff's count. A generated file whose diff a reviewer must still read (a
    lock of hashes, a pinned contract) stays out of this list and goes under "Repo rules".
-3. "Run by the review:" the checks of this repository that no machine runs on a pull request: they run only after
-   a merge, at release, or by hand. One line each: the command, the folder to run it from, what it decides and how
-   long it takes. Leave out a command that needs a secret, a live service or a shared database. "None." when every
-   check runs on the pull request.
-In list 1, name only checks that run on a pull request today (a CI workflow, a required hook). Keep the whole "Checks"
+3. "Run by the review:" what is worth running locally on this change: quick checks of the diff, and targeted tests of
+   the behavior that changed, where no machine runs them on a pull request. One line each: the command, the folder to
+   run it from, the paths that call for it, what it decides and how long it takes. Leave full suites and
+   repository-wide checks to CI. Leave out a command that needs a secret, a live service or a shared database. "None."
+   when every check runs on the pull request.
+In list 1, name only checks that run on a pull request today (a CI workflow, a required hook), and say when they skip
+one, such as a draft. When a suite runs only after a merge or at night, add one line that says so: a green pull request
+says nothing about it. Keep the whole "Checks"
 section concise (target under 25 lines): summarize check groups instead of repeating every matrix variant, because every
 finder receives this section verbatim. -->
 
@@ -29,14 +32,17 @@ finder receives this section verbatim. -->
 <!-- setup: How a large diff splits into file groups. One line per language or area: the folder that is one unit, and
 the tests that travel with it. Shape: "Rust: one crate, `crates/<name>/`." or "TypeScript: one package,
 `packages/<name>/`, with `packages/<name>/__tests__/`." Pick the unit a maintainer would name when asked "which part
-did this PR touch". A unit whose tests live in another tree names both folders. -->
+did this PR touch". A unit whose tests live in another tree names both folders. The architecture scan reads these units
+too, and only a candidate in one of them must be fixed: leave out a folder where a refactor is never this review's
+business. -->
 
 ## Boundaries
 
 <!-- setup: The seams where two sides must agree and no compiler holds them together: two languages, a client and a
 server, a writer and a reader of one stored format across versions, a schema and its migrations, a public API and its
 consumers. One line each: the two sides with their paths, and the type, schema or test that states the contract. The
-walkthrough marks every crossing of one. -->
+walkthrough marks every crossing of one. Where behavior varies behind one interface goes to "Seams" in the design
+skill's `CODEBASE.md` instead. -->
 
 ## Checklists
 
@@ -46,7 +52,8 @@ a stored format, an authorization rule, an install or migration path, a public A
 - "Area and paths": a bold name, then the globs that trigger the row.
 - "Verify": the invariants, as short clauses a finder checks one by one. Each clause names something of this
   repository: a type, a function, a file, a rule from a lessons page, a bug class its history shows. A clause that
-  would be true of any repository is cut.
+  would be true of any repository is cut. Patterns, owners and seams stay in the design skill's `CODEBASE.md`, which
+  the same finders receive.
 - "Reference": the docs, decision records or tests that state the invariant. "none" when nothing states it.
 Add one row per language for its own correctness and idiom rules, pointing at the repository's conventions page.
 Keep the last row. Target 8 to 15 high-signal rows; keep each Verify cell to 1 to 3 concrete clauses. An area whose
@@ -102,11 +109,14 @@ wrong without reading the decision that made it, and praise.
 
 <!-- setup: Where a finder reads before it judges. One line each, only those that exist: the map of folders or
 modules; the architecture page; the decision records and their folder; the conventions and lessons pages per
-language. Do not list `REVIEW.md` files here: the engine discovers them automatically. Keep the `Architecture lens:`
-line below. Leave it as `DESIGN.md` unless the repository has a dedicated module-design skill (`.../SKILL.md` with
-`name:` frontmatter) that the owner confirmed in step 3; never point it to a general README. -->
+language. Do not list `REVIEW.md` files here: the engine discovers them automatically. Keep the two lines
+below and put the real skills folder and project name in them. They name the two architecture skills step 4 writes, or
+the repository's own skill where the owner chose to keep it. `Architecture scan:` may be `none` when the owner wants no
+refactors in pull requests. -->
 
-Architecture lens: `DESIGN.md`
+Architecture lens: `SKILLS-FOLDER/PROJECT-codebase-design/SKILL.md`
+
+Architecture scan: `SKILLS-FOLDER/PROJECT-improve-codebase-architecture/SKILL.md`
 
 ## Merge policy
 
@@ -115,4 +125,6 @@ Architecture lens: `DESIGN.md`
   low-risk change;
 - what always waits for a maintainer, and whom to request (a team or logins);
 - the status check that decides it, by its context name, when one exists; "No status check." otherwise;
+- whether a pull request opens as a draft, who marks it ready once the self-review is posted (`gh pr ready <n>`), and
+  that one still holding a Critical or High finding after round 3 stays a draft;
 - who merges: the author, a maintainer, or the agent when the author says so. -->
