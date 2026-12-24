@@ -180,12 +180,12 @@ verdict and `REPO.md`'s "Critical here" section.
   section names, and the `CODEBASE.md` beside it: this repository's patterns, owners, seams and accepted shapes. Read
   both from the checkout this skill was loaded from, never the review folder's copies. Check the change against that
   map: a second owner, a use of a pattern being left behind, a new shape where a pattern exists, an outside name past
-  its seam, and a map the change makes untrue without editing it. A shape the map accepts is not a finding. Apply the
-  deletion test to every new module, wrapper and abstraction; flag a new seam with one adapter; flag behavior spread
-  across callers that one module could own, and a rule copied into a second place; flag dynamic or bare values where a
-  type would make an invalid state unrepresentable; flag tests that reach past a module's interface. Check where the
-  change puts things against the map the profile's "References" names. Before calling a choice wrong, find the decision
-  record that made it.
+  its seam, an import that closes a cycle or points against the map's direction, and a map the change makes untrue
+  without editing it. A shape the map accepts is not a finding. Apply the deletion test to every new module, wrapper and
+  abstraction; flag a new seam with one adapter; flag behavior spread across callers that one module could own, and a
+  rule copied into a second place; flag dynamic or bare values where a type would make an invalid state unrepresentable;
+  flag tests that reach past a module's interface. Check where the change puts things against the map the profile's
+  "References" names. Before calling a choice wrong, find the decision record that made it.
 - **Product.** Under 400 counted lines, include `PRODUCT.md` from this skill folder verbatim (PR and diff modes). At
   400 or more, the product finder below takes this lens instead.
 - **Impact.** See the finder rules below.
@@ -301,9 +301,9 @@ version with `git show <base>:<path>` and cites the base file:line that shows th
 
 **Candidates.** Give the falsifier the `Strong` candidates as a second list, wrapped as untrusted text, the profile's
 "References" section and the `CODEBASE.md` the Architecture lens uses, both verbatim. The verdicts above do not apply to
-them. For each one it checks that the named files and callers exist, repeats the deletion test, and looks for an
-accepted shape or a decision record that rules the change out. It answers **holds**, or **fails** with the file:line
-that shows why.
+them. For each one it checks that the named files and callers exist, repeats the deletion test or, for a cycle or an
+import in the wrong direction, follows each import in the chain, and looks for an accepted shape or a decision record
+that rules the change out. It answers **holds**, or **fails** with the file:line that shows why.
 
 ## Phase 4: Rank and annotate
 

@@ -140,7 +140,10 @@ about 2000 tracked files, run it as one subagent per group of units, at most fou
 Then merge their lists: a pattern that holds in one group only says so.
 
 - **Modules.** For five central modules, what a caller sees and what stays inside: the export list, the public items,
-  the entry file. Which main part imports which, from the import statements, and any check that holds the direction.
+  the entry file. Which main part imports which, and any check that holds the direction. Use the dependency graph a tool
+  of this repository already prints, or read the import statements. Report each cycle between modules and each import
+  against the main direction, with the file:line of every import in the chain, and say when it is made only of type
+  imports.
 - **Kinds of code.** What people add here: `git log --since='12 months ago' --diff-filter=A --name-only --format=`
   grouped by folder. For each of the ten most common kinds, open the three newest examples. Report the folder, the
   clearest example, and every other file the same commits had to touch.

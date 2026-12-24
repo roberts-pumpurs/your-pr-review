@@ -50,7 +50,7 @@ All of them need `git`. Pull request mode and the review gate also need an authe
   behind one interface. The best one or two that hold up are made in the same pull request, each in its own commit with
   its tests unchanged. A line in the profile turns the scan off.
 - Every finder for a file group reads the design map, and reports a second owner for a rule, a pattern the code is
-  leaving behind, or a map the change makes untrue.
+  leaving behind, a new dependency cycle, or a map the change makes untrue.
 - A falsifier with a clean context tries to disprove every finding that could be Medium or worse, and every strong
   refactor. A finding needs a path from a production entry point to the cited line. No path, no finding.
 - Severity follows from the falsifier's verdict by rule. Style and naming never reach the report.

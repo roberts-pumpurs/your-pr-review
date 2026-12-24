@@ -14,8 +14,10 @@ in the pull request that changes what it says.
 
 <!-- setup: Three to eight bullets. What a module is in each language here and what states its interface: "a crate, its
 `pub` items in `lib.rs`", "a package, its `exports` in `package.json`". Which way dependencies point between the main
-parts, and what holds that: a check, or nothing. Limits a proposed module must fit: file or function size, a framework's
-rules, load order. Each with the file or the check that shows it. -->
+parts, as one line such as "`cli` -> `core` -> `store`", and what holds that: the compiler, a check, or nothing. Each
+cycle between modules that exists today, with the import that closes it, so a finder does not take it for the norm.
+Limits a proposed module must fit: file or function size, a framework's rules, load order. Each with the file or the
+check that shows it. -->
 
 ## Where things go
 
